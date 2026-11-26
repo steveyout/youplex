@@ -5,12 +5,25 @@ import { PostListHomeView } from '@/sections/movies/view';
 // ----------------------------------------------------------------------
 
 export const metadata = {
-  title: `Watch Movies Online - ${CONFIG.site.name}`,
-  description: `Stream the latest movies, top-rated cinema classics, and upcoming releases on ${CONFIG.site.name}. High-quality streaming for all your favorite films.`,
-  keywords: 'watch movies, stream cinema, popular movies, action movies, new movie releases, recommended movies',
+  title: `Watch Movies Online Free in HD & 4K — ${CONFIG.site.name}`,
+  description: `Stream the latest movies, top-rated classics, and upcoming releases in HD and 4K on ${CONFIG.site.name}.`,
+  keywords: [
+    'watch movies online free',
+    'stream movies hd',
+    'free movies online',
+    '4k movies',
+    'popular movies',
+    'new movie releases',
+    'youplex movies',
+    'flixhq alternative',
+    'yflix movies',
+    'pstream movies',
+    'fmovies',
+    '123movies',
+  ],
   openGraph: {
-    title: `Explore the Best Movies - ${CONFIG.site.name}`,
-    description: `Browse our massive library of movies on ${CONFIG.site.name}.`,
+    title: `Watch Movies Online Free — ${CONFIG.site.name}`,
+    description: `Browse and stream our full library of HD and 4K movies on ${CONFIG.site.name}.`,
     type: 'website',
   },
 };

@@ -20,7 +20,41 @@ import { SyncAuthProvider } from '@/lib/sync/auth-context';
 // ----------------------------------------------------------------------
 
 export const metadata = {
-  title: 'Youplex- Stream Movies',
+  metadataBase: new URL(CONFIG.site.serverUrl || 'https://youplex.site'),
+  title: `${CONFIG.site.name} — Watch Movies & TV Shows Online Free in HD & 4K`,
+  description: `Stream trending movies, top-rated TV series, and new releases on ${CONFIG.site.name} in HD and 4K with fast playback and multi-language subtitles.`,
+  keywords: [
+    'youplex',
+    'youplex.site',
+    'watch movies online free',
+    'stream tv shows online',
+    'free movie streaming',
+    'hd movies',
+    '4k streaming',
+    'yflix',
+    'yflix alternative',
+    'pstream',
+    'pstream alternative',
+    'flixhq',
+    'flixhq alternative',
+    'fmovies',
+    'cineby',
+    'hdtoday',
+    'soap2day',
+    'vidsrc',
+    '123movies',
+  ],
+  openGraph: {
+    title: `${CONFIG.site.name} — Watch Movies & TV Shows Online Free`,
+    description: `Stream trending movies, top-rated TV series, and new releases on ${CONFIG.site.name} in HD and 4K.`,
+    type: 'website',
+    siteName: CONFIG.site.name,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${CONFIG.site.name} — Watch Movies & TV Shows Online Free`,
+    description: `Stream trending movies and TV shows in HD & 4K on ${CONFIG.site.name}.`,
+  },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

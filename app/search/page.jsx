@@ -18,12 +18,21 @@ function SearchFallback() {
 // ----------------------------------------------------------------------
 
 export const metadata = {
-  title: `Search Movies & TV Shows - ${CONFIG.site.name}`,
-  description: `Search the entire ${CONFIG.site.name} library for movies, TV shows and anime to stream online in high quality.`,
-  keywords: 'search, streaming, movies, tv shows, anime, online cinema, youplex',
+  title: `Search Movies, TV Shows & Anime — ${CONFIG.site.name}`,
+  description: `Search the ${CONFIG.site.name} catalog for movies, TV series, and anime to stream online in HD and 4K.`,
+  keywords: [
+    'search movies online',
+    'search tv shows',
+    'stream anime free',
+    'youplex search',
+    'yflix alternative',
+    'pstream alternative',
+    'flixhq alternative',
+    'watch free movies',
+  ],
   openGraph: {
-    title: `Search - ${CONFIG.site.name}`,
-    description: 'Find your next favorite movie, series or anime.',
+    title: `Search Movies & TV Shows — ${CONFIG.site.name}`,
+    description: `Find your next favorite movie, series, or anime on ${CONFIG.site.name}.`,
     type: 'website',
   },
 };

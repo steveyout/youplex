@@ -5,12 +5,24 @@ import { PostListHomeView } from '@/sections/movies/view';
 // ----------------------------------------------------------------------
 
 export const metadata = {
-  title: `Watch TV Series Online - ${CONFIG.site.name}`,
-  description: `Stream your favorite TV shows, binge-watch top-rated series, and discover new episodes airing today on ${CONFIG.site.name}.`,
-  keywords: 'watch tv shows, stream series online, binge watch, top rated tv series, tv shows online, recommended series',
+  title: `Watch TV Shows & Series Online Free — ${CONFIG.site.name}`,
+  description: `Stream top-rated TV series, binge-watch full seasons, and catch new episodes airing today in HD and 4K on ${CONFIG.site.name}.`,
+  keywords: [
+    'watch tv shows online free',
+    'stream tv series hd',
+    'binge watch series',
+    'top rated tv shows',
+    'new episodes online',
+    'youplex tv',
+    'yflix tv shows',
+    'pstream series',
+    'flixhq tv',
+    'soap2day',
+    'hdtoday',
+  ],
   openGraph: {
-    title: `Explore Top TV Series - ${CONFIG.site.name}`,
-    description: `Browse our massive library of TV series on ${CONFIG.site.name}.`,
+    title: `Watch TV Shows & Series Online Free — ${CONFIG.site.name}`,
+    description: `Browse and stream full seasons of top TV series on ${CONFIG.site.name}.`,
     type: 'website',
   },
 };
