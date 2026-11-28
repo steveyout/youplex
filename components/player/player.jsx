@@ -593,6 +593,8 @@ export default function Player({
     [activeChildSource]
   );
   const nativeReady = nativeSrc.length > 0;
+  const activeNativeSrc = nativeSrc[0]?.src;
+  const resolvedMode = playbackMode;
 
   // Once native stream is mapped and ready, dismiss loading and ensure native mode is active
   useEffect(() => {
@@ -695,11 +697,12 @@ export default function Player({
       let shifted = false;
       for (let i = 0; i < tracks.length; i += 1) {
         const cues = tracks[i]?.cues;
-        if (!cues) continue;
-        for (let j = 0; j < cues.length; j += 1) {
-          cues[j].startTime = Math.max(0, cues[j].startTime + delta);
-          cues[j].endTime = Math.max(cues[j].startTime + 0.1, cues[j].endTime + delta);
-          shifted = true;
+        if (cues) {
+          for (let j = 0; j < cues.length; j += 1) {
+            cues[j].startTime = Math.max(0, cues[j].startTime + delta);
+            cues[j].endTime = Math.max(cues[j].startTime + 0.1, cues[j].endTime + delta);
+            shifted = true;
+          }
         }
       }
       return shifted;
@@ -737,8 +740,6 @@ export default function Player({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [resolvedMode]);
-  const activeNativeSrc = nativeSrc[0]?.src;
-  const resolvedMode = playbackMode;
 
   const resolvedActiveExtractorId =
     selectedExtractorId ||
