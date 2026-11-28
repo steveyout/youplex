@@ -31,6 +31,7 @@ import { RouterLink } from '@/routes/components';
 import { PostItem } from '@/sections/movies/post-item';
 import { isContentDmcaBlocked } from '@/lib/dmca';
 import { DmcaNotice } from '@/components/dmca/dmca-notice';
+import { SocialShare } from '@/components/share/social-share';
 import { prewarmScrape } from '@/lib/player-enhancements';
 import { getWatchProgress } from '@/lib/watch-history';
 import { isBookmarked, toggleBookmark, BOOKMARKS_EVENT } from '@/lib/bookmarks';
@@ -498,13 +499,6 @@ function WatchContent({
     }
     return recommendations.slice(0, 18);
   }, [recTab, recommendations, similarTitles]);
-
-  const handleShare = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      toast.success('Link copied to clipboard!');
-    }
-  }, []);
 
   // Ensure details page always starts from top when mounted
   useEffect(() => {
@@ -1067,23 +1061,11 @@ function WatchContent({
                   </Button>
                 )}
 
-                <Tooltip title="Share this title">
-                  <IconButton
-                    onClick={handleShare}
-                    sx={{
-                      width: 46,
-                      height: 46,
-                      borderRadius: 2,
-                      color: 'common.white',
-                      bgcolor: 'rgba(255, 255, 255, 0.1)',
-                      border: '1px solid rgba(255, 255, 255, 0.25)',
-                      backdropFilter: 'blur(8px)',
-                      '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.22)' },
-                    }}
-                  >
-                    <Iconify icon="solar:share-bold" width={20} />
-                  </IconButton>
-                </Tooltip>
+                <SocialShare
+                  variant="button"
+                  title={displayTitle}
+                  subtitle={isTv ? 'Watch this TV series free on Youplex' : 'Watch this movie free on Youplex'}
+                />
 
                 {isTv && seasons.length > 0 && (
                   <Button
@@ -1105,6 +1087,8 @@ function WatchContent({
                   </Button>
                 )}
               </Stack>
+
+              <SocialShare variant="bar" title={displayTitle} />
             </Stack>
           </Stack>
         </Container>

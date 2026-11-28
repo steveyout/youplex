@@ -27,6 +27,7 @@ import { DmcaNotice } from '@/components/dmca/dmca-notice';
 import { Player } from '@/components/player';
 import { AdBanner } from '@/components/ads';
 import { Iconify } from '@/components/iconify';
+import { SocialShare } from '@/components/share/social-share';
 import { CLIENT_SCRAPER_CONFIG } from '@/lib/scrapers/provider-config';
 import { getMovieOrShow, getPlaySources, getSubtitles, getSeasonDetails, searchMedia, getEpisodeImages, getIntroTimestamps, getActiveProviders } from '@/actions/api';
 
@@ -663,10 +664,23 @@ export default function PlayPage() {
           </Stack>
         </Stack>
 
-        {/* TV Quick Episodes Drawer Button */}
-        {type === 'tv' && seasons.length > 0 && (
-          <Stack direction="row" spacing={{ xs: 0.75, sm: 1.5 }} alignItems="center">
-            {/* Episodes Drawer Button */}
+        {/* Right Actions: Share + TV Quick Episodes Drawer Button */}
+        <Stack direction="row" spacing={{ xs: 0.75, sm: 1.5 }} alignItems="center">
+          <SocialShare
+            variant="button"
+            compact
+            title={
+              type === 'tv'
+                ? `${displayTitle} S${selectedSeason}E${selectedEpisode}`
+                : displayTitle
+            }
+            subtitle={
+              type === 'tv'
+                ? `Season ${selectedSeason} • Episode ${selectedEpisode}`
+                : 'Watch free in HD & 4K on Youplex'
+            }
+          />
+          {type === 'tv' && seasons.length > 0 && (
             <Button
               size="small"
               variant="outlined"
@@ -689,8 +703,8 @@ export default function PlayPage() {
             >
               Episodes
             </Button>
-          </Stack>
-        )}
+          )}
+        </Stack>
       </Box>
 
       {/* Episodes Drawer (Mobile-optimized responsive sidebar) */}
