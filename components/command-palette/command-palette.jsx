@@ -1,0 +1,257 @@
+'use client';
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+
+import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
+import Stack from '@mui/material/Stack';
+import Dialog from '@mui/material/Dialog';
+import InputBase from '@mui/material/InputBase';
+import Typography from '@mui/material/Typography';
+import CircularProgress from '@mui/material/CircularProgress';
+import { alpha } from '@mui/material/styles';
+
+import { searchMedia } from '@/actions/api';
+import { Iconify } from '@/components/iconify';
+
+const QUICK_LINKS = [
+  { label: 'Trending Movies', path: '/movies', icon: 'solar:clapperboard-play-bold-duotone' },
+  { label: 'Top TV Shows', path: '/tv', icon: 'solar:tv-bold-duotone' },
+  { label: 'Bookmarks', path: '/bookmarks', icon: 'solar:bookmark-bold-duotone' },
+  { label: 'Watch History', path: '/history', icon: 'solar:history-bold-duotone' },
+];
+
+function slugifyTitle(title) {
+  return encodeURIComponent(
+    String(title || 'watch')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'watch'
+  );
+}
+
+export function CommandPalette() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        if (pathname === '/search') return;
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 40);
+    } else {
+      setQuery('');
+      setResults([]);
+      setActiveIndex(0);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!open || trimmed.length < 2) {
+      setResults([]);
+      setLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchMedia(trimmed);
+        if (!cancelled) {
+          const filtered = (res?.results || [])
+            .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
+            .slice(0, 8);
+          setResults(filtered);
+          setActiveIndex(0);
+        }
+      } catch {
+        if (!cancelled) setResults([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, open]);
+
+  const navigateToItem = useCallback(
+    (item) => {
+      setOpen(false);
+      if (item.path) {
+        router.push(item.path);
+        return;
+      }
+      const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+      const title = item.title || item.name || 'watch';
+      const slug = slugifyTitle(title);
+      router.push(`/watch/${mediaType}/${slug}?id=${item.id}`);
+    },
+    [router]
+  );
+
+  const items = query.trim().length >= 2 ? results : QUICK_LINKS;
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) => (items.length ? (prev + 1) % items.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) => (items.length ? (prev - 1 + items.length) % items.length : 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (items[activeIndex]) {
+        navigateToItem(items[activeIndex]);
+      } else if (query.trim()) {
+        setOpen(false);
+        router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+      }
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => setOpen(false)}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{
+        sx: {
+          borderRadius: 2.5,
+          overflow: 'hidden',
+          bgcolor: (theme) => alpha(theme.palette.background.paper, 0.96),
+          backdropFilter: 'blur(16px)',
+          border: (theme) => `1px solid ${alpha(theme.palette.divider, 0.25)}`,
+          mt: '10vh',
+          verticalAlign: 'top',
+        },
+      }}
+      sx={{
+        '& .MuiDialog-container': { alignItems: 'flex-start' },
+      }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1.5}
+        sx={{
+          px: 2,
+          py: 1.5,
+          borderBottom: (theme) => `1px solid ${alpha(theme.palette.divider, 0.16)}`,
+        }}
+      >
+        <Iconify icon="eva:search-fill" width={22} sx={{ color: 'text.secondary' }} />
+        <InputBase
+          inputRef={inputRef}
+          fullWidth
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search movies & TV shows... (Arrow keys, Enter to open)"
+          sx={{ fontSize: 15 }}
+        />
+        {loading ? (
+          <CircularProgress size={18} />
+        ) : (
+          <Chip label="ESC" size="small" variant="outlined" sx={{ height: 22, fontSize: 11 }} />
+        )}
+      </Stack>
+
+      <Box sx={{ maxHeight: 380, overflowY: 'auto', p: 1 }}>
+        {items.length === 0 && query.trim().length >= 2 && !loading && (
+          <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>
+            No titles found for &ldquo;{query.trim()}&rdquo; — press Enter for full search.
+          </Typography>
+        )}
+
+        {items.map((item, idx) => {
+          const isSelected = idx === activeIndex;
+          const isQuick = Boolean(item.path);
+          const itemTitle = isQuick ? item.label : item.title || item.name;
+          const year = !isQuick
+            ? (item.release_date || item.first_air_date || '').split('-')[0]
+            : '';
+          const poster =
+            !isQuick && item.poster_path
+              ? `https://image.tmdb.org/t/p/w92${item.poster_path}`
+              : null;
+
+          return (
+            <Stack
+              key={isQuick ? item.path : `${item.media_type}_${item.id}`}
+              direction="row"
+              alignItems="center"
+              spacing={1.5}
+              onClick={() => navigateToItem(item)}
+              onMouseEnter={() => setActiveIndex(idx)}
+              sx={{
+                px: 1.5,
+                py: 1,
+                borderRadius: 1.5,
+                cursor: 'pointer',
+                bgcolor: isSelected
+                  ? (theme) => alpha(theme.palette.primary.main, 0.14)
+                  : 'transparent',
+                transition: 'background-color 120ms ease',
+              }}
+            >
+              {isQuick ? (
+                <Iconify icon={item.icon} width={22} sx={{ color: 'primary.main' }} />
+              ) : poster ? (
+                <Box
+                  component="img"
+                  src={poster}
+                  alt={itemTitle}
+                  sx={{ width: 32, height: 48, borderRadius: 0.75, objectFit: 'cover', flexShrink: 0 }}
+                />
+              ) : (
+                <Iconify icon="solar:film-bold-duotone" width={24} sx={{ color: 'text.disabled' }} />
+              )}
+
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography variant="subtitle2" noWrap>
+                  {itemTitle}
+                </Typography>
+                {!isQuick && (
+                  <Typography variant="caption" color="text.secondary">
+                    {item.media_type === 'tv' ? 'TV Series' : 'Movie'}
+                    {year ? ` • ${year}` : ''}
+                    {item.vote_average ? ` • Rating ${item.vote_average.toFixed(1)}` : ''}
+                  </Typography>
+                )}
+              </Box>
+
+              {isSelected && (
+                <Chip label="Open" size="small" color="primary" sx={{ height: 20, fontSize: 11 }} />
+              )}
+            </Stack>
+          );
+        })}
+      </Box>
+    </Dialog>
+  );
+}

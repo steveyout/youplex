@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { CONFIG } from '@/config-global';
-import { getMovies, getTvShows } from '@/actions/api';
+import { getMovies, getTvShows, getTrending } from '@/actions/api';
 
 // ----------------------------------------------------------------------
 
@@ -69,38 +69,60 @@ export default async function sitemap() {
     '',
     '/movies',
     '/tv',
+    '/search',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date().toISOString(),
     changeFrequency: 'daily',
-    priority: 1.0,
+    priority: route === '' ? 1.0 : 0.9,
   }));
 
   let movieRoutes = [];
   try {
-    const popularMovies = await getMovies('popular');
-    movieRoutes = (popularMovies?.results || []).map((movie) => ({
-      url: `${baseUrl}/watch/movie/${encodeURIComponent(movie.title.replace(/\s+/g, '-').toLowerCase())}?id=${movie.id}`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    }));
+    const [popularMovies, trendingMovies] = await Promise.all([
+      getMovies('popular'),
+      getTrending('movie', 'week'),
+    ]);
+    const mergedMovies = [
+      ...(popularMovies?.results || []),
+      ...(trendingMovies?.results || []),
+    ];
+    movieRoutes = mergedMovies
+      .filter((movie) => movie?.id && movie?.title)
+      .map((movie) => ({
+        url: `${baseUrl}/watch/movie/${encodeURIComponent(movie.title.replace(/\s+/g, '-').toLowerCase())}?id=${movie.id}`,
+        lastModified: new Date().toISOString(),
+        changeFrequency: 'weekly',
+        priority: 0.8,
+      }));
   } catch (error) {
     console.error('Sitemap Movie Error:', error);
   }
 
   let tvRoutes = [];
   try {
-    const popularTv = await getTvShows('popular');
-    tvRoutes = (popularTv?.results || []).map((tv) => ({
-      url: `${baseUrl}/watch/tv/${encodeURIComponent(tv.name.replace(/\s+/g, '-').toLowerCase())}?id=${tv.id}`,
-      lastModified: new Date().toISOString(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    }));
+    const [popularTv, trendingTv] = await Promise.all([
+      getTvShows('popular'),
+      getTrending('tv', 'week'),
+    ]);
+    const mergedTv = [
+      ...(popularTv?.results || []),
+      ...(trendingTv?.results || []),
+    ];
+    tvRoutes = mergedTv
+      .filter((tv) => tv?.id && tv?.name)
+      .map((tv) => ({
+        url: `${baseUrl}/watch/tv/${encodeURIComponent(tv.name.replace(/\s+/g, '-').toLowerCase())}?id=${tv.id}`,
+        lastModified: new Date().toISOString(),
+        changeFrequency: 'weekly',
+        priority: 0.8,
+      }));
   } catch (error) {
     console.error('Sitemap TV Error:', error);
   }
 
-  return [...staticRoutes, ...movieRoutes, ...tvRoutes];
+  const deduped = Array.from(
+    new Map([...staticRoutes, ...movieRoutes, ...tvRoutes].map((entry) => [entry.url, entry])).values()
+  );
+  return deduped;
 }

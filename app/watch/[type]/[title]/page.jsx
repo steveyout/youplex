@@ -31,6 +31,7 @@ import { RouterLink } from '@/routes/components';
 import { PostItem } from '@/sections/movies/post-item';
 import { isContentDmcaBlocked } from '@/lib/dmca';
 import { DmcaNotice } from '@/components/dmca/dmca-notice';
+import { prewarmScrape } from '@/lib/player-enhancements';
 import { getWatchProgress } from '@/lib/watch-history';
 import { isBookmarked, toggleBookmark, BOOKMARKS_EVENT } from '@/lib/bookmarks';
 import { formatTime } from '@vidstack/react';
@@ -174,6 +175,12 @@ export default function WatchPage() {
       if (movieData.status === 'fulfilled' && movieData.value) {
         setMovieOrShow(movieData.value);
         setSimilarTitles(movieData.value.similar || []);
+        prewarmScrape({
+          type,
+          id: movieData.value.id || resolvedId,
+          season: season || 1,
+          episode: episode || 1,
+        });
 
         let recs = [];
         if (recData.status === 'fulfilled' && recData.value?.length) {
@@ -1556,6 +1563,37 @@ function WatchContent({
           )}
         </Stack>
       </Container>
+      {movieOrShow && (
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': type === 'tv' ? 'TVSeries' : 'Movie',
+              name: movieOrShow.title || movieOrShow.name,
+              description: movieOrShow.overview || undefined,
+              image: movieOrShow.poster_path
+                ? `https://image.tmdb.org/t/p/w780${movieOrShow.poster_path}`
+                : undefined,
+              datePublished: movieOrShow.release_date || movieOrShow.first_air_date || undefined,
+              genre: Array.isArray(movieOrShow.genres)
+                ? movieOrShow.genres.map((g) => g.name).filter(Boolean)
+                : undefined,
+              ...(movieOrShow.vote_average > 0
+                ? {
+                    aggregateRating: {
+                      '@type': 'AggregateRating',
+                      ratingValue: Number(movieOrShow.vote_average.toFixed(1)),
+                      bestRating: 10,
+                      ratingCount: movieOrShow.vote_count || 1,
+                    },
+                  }
+                : {}),
+            }),
+          }}
+        />
+      )}
     </>
   );
 }

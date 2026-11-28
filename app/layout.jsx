@@ -15,6 +15,7 @@ import { detectSettings } from '@/components/settings/server';
 import PRIMARY_COLOR from '@/theme/with-settings/primary-color.json';
 import { getInitColorSchemeScript } from '@/theme/color-scheme-script';
 import { SettingsDrawer, defaultSettings, SettingsProvider } from '@/components/settings';
+import { CommandPalette } from '@/components/command-palette/command-palette';
 import { SyncAuthProvider } from '@/lib/sync/auth-context';
 
 // ----------------------------------------------------------------------
@@ -206,6 +207,7 @@ export default async function RootLayout({ children }) {
                   <ProgressBar />
                   <SyncAuthProvider>
                     <SettingsDrawer />
+                    <CommandPalette />
                     {/* Google tag (gtag.js) */}
                     <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? ''} />
                     {children}

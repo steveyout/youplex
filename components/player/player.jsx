@@ -8,6 +8,12 @@ import { getIntroTimestamps } from '@/actions/api';
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 import { Track, Captions, MediaPlayer, MediaProvider } from '@vidstack/react';
 import { getEmbedUrl, DEFAULT_PROVIDER_ID, providers as defaultProviders } from '@/config/providers';
+import {
+  supportsHevcPlayback,
+  isLikelyHevc4kSource,
+  prewarmScrape,
+  recordProviderHealth,
+} from '@/lib/player-enhancements';
 
 import Box from '@mui/material/Box';
 import Menu from '@mui/material/Menu';
@@ -462,6 +468,8 @@ export default function Player({
   const pendingResumeTimeRef = useRef(null);
   const isSwitchingRef = useRef(false);
   const embedFallbackRetryRef = useRef(0);
+  const prewarmedNextEpRef = useRef('');
+  const subtitleOffsetRef = useRef(0);
 
   const resolvedTmdbId = tmdbId || id;
   const resolvedSeasonNum = season ? Number(season) : undefined;
@@ -594,6 +602,141 @@ export default function Player({
       setPlaybackError(null);
     }
   }, [nativeReady]);
+
+  // Auto-fallback away from 4K HEVC MP4 if browser lacks HEVC decode support
+  useEffect(() => {
+    let active = true;
+    const current = childSources[selectedChildIdx];
+    if (!current || !isLikelyHevc4kSource(current)) return undefined;
+
+    supportsHevcPlayback().then((supported) => {
+      if (!active || supported) return;
+      const safeIdx = childSources.findIndex((item) => !isLikelyHevc4kSource(item));
+      if (safeIdx !== -1 && safeIdx !== selectedChildIdx) {
+        setSelectedChildIdx(safeIdx);
+        setAutoSwitchNotice(`4K HEVC unsupported in this browser. Switched to ${childSources[safeIdx].quality}.`);
+        setTimeout(() => setAutoSwitchNotice(null), 3500);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [childSources, selectedChildIdx]);
+
+  // Browser Media Session integration (hardware media keys, lockscreen, OS controls)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('mediaSession' in navigator) || !title) return undefined;
+    try {
+      const episodeSuffix =
+        type === 'tv' && resolvedSeasonNum && resolvedEpisodeNum
+          ? ` — S${resolvedSeasonNum}E${resolvedEpisodeNum}`
+          : '';
+      const artwork = [poster, backdrop]
+        .filter((u) => typeof u === 'string' && u.startsWith('http'))
+        .map((srcUrl) => ({ src: srcUrl, sizes: '512x512', type: 'image/jpeg' }));
+
+      // eslint-disable-next-line no-undef
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${title}${episodeSuffix}`,
+        artist: 'Youplex',
+        album: type === 'tv' ? 'TV Series' : 'Movie',
+        artwork,
+      });
+
+      const getVideo = () => document.querySelector('media-player video');
+      const handlers = {
+        play: () => getVideo()?.play().catch(() => {}),
+        pause: () => getVideo()?.pause(),
+        seekbackward: (details) => {
+          const video = getVideo();
+          if (video) video.currentTime = Math.max(0, video.currentTime - (details?.seekOffset || 10));
+        },
+        seekforward: (details) => {
+          const video = getVideo();
+          if (video) video.currentTime = Math.min(video.duration || Infinity, video.currentTime + (details?.seekOffset || 10));
+        },
+        seekto: (details) => {
+          const video = getVideo();
+          if (video && typeof details?.seekTime === 'number') video.currentTime = details.seekTime;
+        },
+        nexttrack: hasNextEpisode && typeof onNextEpisode === 'function' ? () => onNextEpisode() : null,
+      };
+
+      Object.entries(handlers).forEach(([action, handler]) => {
+        try {
+          navigator.mediaSession.setActionHandler(action, handler);
+        } catch {
+          // Action unsupported
+        }
+      });
+
+      return () => {
+        Object.keys(handlers).forEach((action) => {
+          try {
+            navigator.mediaSession.setActionHandler(action, null);
+          } catch {
+            // ignore
+          }
+        });
+      };
+    } catch {
+      return undefined;
+    }
+  }, [title, type, resolvedSeasonNum, resolvedEpisodeNum, poster, backdrop, hasNextEpisode, onNextEpisode]);
+
+  // Subtitle timing sync hotkeys: G (-0.1s), H (+0.1s), Shift+G (reset 0.0s)
+  useEffect(() => {
+    if (typeof window === 'undefined' || resolvedMode !== 'native') return undefined;
+    const shiftCues = (delta) => {
+      const video = document.querySelector('media-player video');
+      const tracks = video?.textTracks;
+      if (!tracks || tracks.length === 0) return false;
+      let shifted = false;
+      for (let i = 0; i < tracks.length; i += 1) {
+        const cues = tracks[i]?.cues;
+        if (!cues) continue;
+        for (let j = 0; j < cues.length; j += 1) {
+          cues[j].startTime = Math.max(0, cues[j].startTime + delta);
+          cues[j].endTime = Math.max(cues[j].startTime + 0.1, cues[j].endTime + delta);
+          shifted = true;
+        }
+      }
+      return shifted;
+    };
+
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const key = e.key?.toLowerCase();
+      if (key !== 'g' && key !== 'h') return;
+
+      let delta = 0;
+      if (key === 'g' && e.shiftKey) {
+        delta = -subtitleOffsetRef.current;
+      } else if (key === 'g') {
+        delta = -0.1;
+      } else if (key === 'h') {
+        delta = 0.1;
+      }
+      if (Math.abs(delta) < 0.001) {
+        setAutoSwitchNotice('Subtitle sync: 0.0s');
+        setTimeout(() => setAutoSwitchNotice(null), 1800);
+        return;
+      }
+      if (shiftCues(delta)) {
+        subtitleOffsetRef.current = Math.round((subtitleOffsetRef.current + delta) * 10) / 10;
+        const sign = subtitleOffsetRef.current > 0 ? '+' : '';
+        setAutoSwitchNotice(`Subtitle sync: ${sign}${subtitleOffsetRef.current.toFixed(1)}s`);
+        setTimeout(() => setAutoSwitchNotice(null), 1800);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [resolvedMode]);
   const activeNativeSrc = nativeSrc[0]?.src;
   const resolvedMode = playbackMode;
 
@@ -1158,6 +1301,9 @@ export default function Player({
         }
       }
 
+      if (effectiveSelectedExtractor) {
+        recordProviderHealth(effectiveSelectedExtractor, false);
+      }
       switchToNextExtractor(effectiveSelectedExtractor, statusLabel);
     },
     [effectiveSelectedExtractor, switchToNextExtractor, childSources, selectedChildIdx]
@@ -1287,8 +1433,31 @@ export default function Player({
                 setIsLoading(false);
                 hasStartedPlayingRef.current = true;
                 embedFallbackRetryRef.current = 0;
+                if (effectiveSelectedExtractor) {
+                  recordProviderHealth(effectiveSelectedExtractor, true);
+                }
                 if (typeof onPlaybackSuccess === 'function') {
                   onPlaybackSuccess();
+                }
+              }}
+              onTimeUpdate={(detail) => {
+                if (type !== 'tv' || !hasNextEpisode || !resolvedTmdbId) return;
+                const currentTime = Number(detail?.currentTime ?? 0);
+                const video = document.querySelector('media-player video');
+                const dur = Number(video?.duration || (videoDurationMs ? videoDurationMs / 1000 : 0));
+                if (dur > 60 && dur - currentTime <= 90) {
+                  const nextEp = (resolvedEpisodeNum || 1) + 1;
+                  const epKey = `${resolvedTmdbId}:${resolvedSeasonNum || 1}:${nextEp}`;
+                  if (prewarmedNextEpRef.current !== epKey) {
+                    prewarmedNextEpRef.current = epKey;
+                    prewarmScrape({
+                      type: 'tv',
+                      id: resolvedTmdbId,
+                      season: resolvedSeasonNum || 1,
+                      episode: nextEp,
+                      provider: effectiveSelectedExtractor || undefined,
+                    });
+                  }
                 }
               }}
               onPlay={() => {
