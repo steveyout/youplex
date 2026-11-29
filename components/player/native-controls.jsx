@@ -323,6 +323,7 @@ export default function NativeControls({
 
   // Bookmarks
   const [bookmarked, setBookmarked] = useState(false);
+  const [directBufferedEnd, setDirectBufferedEnd] = useState(0);
 
   const progressBarRef = useRef(null);
   const lastClickRef = useRef({ time: 0, x: 0 });
@@ -333,8 +334,67 @@ export default function NativeControls({
   const active = dragVal ?? currentTime;
   const maxSeek = typeof duration === 'number' && Number.isFinite(duration) ? duration : 0;
   const canSeek = !isLive && maxSeek > 0;
-  const bufferPct = canSeek ? Math.min(100, (bufferedEnd / maxSeek) * 100) : 0;
+  const effectiveBufferedEnd = Math.max(Number(bufferedEnd) || 0, directBufferedEnd);
+  const bufferPct = canSeek ? Math.min(100, (effectiveBufferedEnd / maxSeek) * 100) : 0;
   const playedPct = canSeek ? Math.min(100, (active / maxSeek) * 100) : 0;
+
+  useEffect(() => {
+    setDirectBufferedEnd(0);
+    if (typeof window === 'undefined') return undefined;
+
+    let attachedVideo = null;
+    let pollTimer = null;
+
+    const syncBuffered = () => {
+      const video = attachedVideo || document.querySelector('media-player video');
+      const ranges = video?.buffered;
+      if (!video || !ranges || ranges.length === 0) return;
+
+      const t = Number(video.currentTime) || 0;
+      let bestEnd = 0;
+      for (let i = 0; i < ranges.length; i += 1) {
+        const start = ranges.start(i);
+        const end = ranges.end(i);
+        if (t >= start - 0.5 && t <= end + 0.5) {
+          bestEnd = Math.max(bestEnd, end);
+        } else if (end > bestEnd) {
+          bestEnd = end;
+        }
+      }
+      if (bestEnd > 0) {
+        setDirectBufferedEnd(bestEnd);
+      }
+    };
+
+    const events = ['progress', 'loadeddata', 'canplay', 'timeupdate', 'seeking'];
+
+    const attach = () => {
+      const video = document.querySelector('media-player video');
+      if (!video) return false;
+      attachedVideo = video;
+      events.forEach((ev) => video.addEventListener(ev, syncBuffered));
+      syncBuffered();
+      return true;
+    };
+
+    if (!attach()) {
+      let attempts = 0;
+      pollTimer = setInterval(() => {
+        attempts += 1;
+        if (attach() || attempts >= 15) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }, 250);
+    }
+
+    return () => {
+      if (pollTimer) clearInterval(pollTimer);
+      if (attachedVideo) {
+        events.forEach((ev) => attachedVideo.removeEventListener(ev, syncBuffered));
+      }
+    };
+  }, [videoSrc]);
 
   const isMuted = muted || volume === 0;
   const volIcon = isMuted
@@ -2091,7 +2151,7 @@ export default function NativeControls({
                 height: { xs: 5, sm: 4 },
                 borderRadius: 2,
                 overflow: 'hidden',
-                bgcolor: alpha('#ffffff', 0.2),
+                bgcolor: alpha('#ffffff', 0.18),
                 transition: 'height 0.15s ease',
                 zIndex: 1,
               }}
@@ -2101,7 +2161,8 @@ export default function NativeControls({
                 sx={{
                   width: `${bufferPct}%`,
                   height: 1,
-                  bgcolor: alpha('#ffffff', 0.4),
+                  bgcolor: alpha('#ffffff', 0.55),
+                  boxShadow: '0 0 4px rgba(255, 255, 255, 0.25)',
                   borderRadius: 2,
                   transition: 'width 0.2s ease',
                 }}

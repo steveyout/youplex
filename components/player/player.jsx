@@ -6,7 +6,7 @@ import '@vidstack/react/player/styles/default/captions.css';
 import { Iconify } from '@/components/iconify';
 import { getIntroTimestamps } from '@/actions/api';
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
-import { Track, Captions, MediaPlayer, MediaProvider } from '@vidstack/react';
+import { Track, Captions, MediaPlayer, MediaProvider, isHLSProvider } from '@vidstack/react';
 import { getEmbedUrl, DEFAULT_PROVIDER_ID, providers as defaultProviders } from '@/config/providers';
 import {
   supportsHevcPlayback,
@@ -1407,11 +1407,26 @@ export default function Player({
               key={`native-player-${activeNativeSrc}-${playbackAttempt}`}
               src={nativeSrc}
               crossOrigin="anonymous"
+              load="eager"
+              preload="auto"
               autoPlay
               playsInline
               title={title || ''}
               googleCast={{
                 androidReceiverCompatible: true,
+              }}
+              onProviderChange={(provider) => {
+                if (provider && (isHLSProvider(provider) || provider.type === 'hls')) {
+                  provider.config = {
+                    ...(provider.config || {}),
+                    maxBufferLength: 90,
+                    maxMaxBufferLength: 180,
+                    maxBufferSize: 120 * 1000 * 1000,
+                    startFragPrefetch: true,
+                    lowLatencyMode: false,
+                    backBufferLength: 30,
+                  };
+                }
               }}
               onCanPlay={() => {
                 setIsLoading(false);
