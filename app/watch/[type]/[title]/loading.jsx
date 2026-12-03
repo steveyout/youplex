@@ -1,7 +1,7 @@
-import { PostDetailsSkeleton } from '@/sections/movies/post-skeleton';
+import { WatchSkeleton } from '@/sections/movies/post-skeleton';
 
 // ----------------------------------------------------------------------
 
 export default function Loading() {
-  return <PostDetailsSkeleton />;
+  return <WatchSkeleton />;
 }

@@ -1,7 +1,8 @@
+import { useResponsive } from 'hooks/use-responsive';
+
 import Stack from '@mui/material/Stack';
 import Skeleton from '@mui/material/Skeleton';
-
-import { useResponsive } from 'hooks/use-responsive';
+import Container from '@mui/material/Container';
 
 // ----------------------------------------------------------------------
 
@@ -84,5 +85,33 @@ export function PostDetailsSkeleton({ ...other }) {
         <Skeleton sx={{ height: 720, mb: 8 }} />
       </Stack>
     </Stack>
+  );
+}
+
+// ----------------------------------------------------------------------
+
+export function WatchSkeleton() {
+  return (
+    <Container maxWidth="xl" sx={{ py: { xs: 3, md: 6 } }}>
+      <Stack spacing={4}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={4} alignItems="center">
+          <Skeleton
+            variant="rounded"
+            sx={{ width: { xs: 200, sm: 260, md: 300 }, height: { xs: 300, sm: 380, md: 450 }, borderRadius: 3 }}
+          />
+          <Stack spacing={2} sx={{ width: 1 }}>
+            <Skeleton width="20%" height={32} />
+            <Skeleton width="65%" height={64} />
+            <Skeleton width="40%" height={28} />
+            <Skeleton width="100%" height={80} />
+            <Stack direction="row" spacing={1.5}>
+              <Skeleton width={140} height={48} variant="rounded" />
+              <Skeleton width={120} height={48} variant="rounded" />
+            </Stack>
+          </Stack>
+        </Stack>
+        <Skeleton variant="rounded" sx={{ width: 1, height: 280, borderRadius: 3 }} />
+      </Stack>
+    </Container>
   );
 }
