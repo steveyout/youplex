@@ -40,8 +40,10 @@ const MEDIA_CARD_FIELDS = `
 
 export function stripAniListHtml(text = '') {
   return String(text || '')
+    .replace(/\r\n/g, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/?[^>]+(>|$)/g, '')
+    .replace(/(\n\s*){2,}/g, '\n\n')
     .trim();
 }
 

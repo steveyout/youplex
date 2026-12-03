@@ -645,9 +645,21 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
               )}
 
               {anime.description && (
-                <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.7, whiteSpace: 'pre-line' }}>
-                  {anime.description}
-                </Typography>
+                <Stack spacing={1}>
+                  {anime.description
+                    .split(/\n+/)
+                    .map((p) => p.trim())
+                    .filter(Boolean)
+                    .map((paragraph, idx) => (
+                      <Typography
+                        key={idx}
+                        variant="body2"
+                        sx={{ color: 'text.secondary', lineHeight: 1.6 }}
+                      >
+                        {paragraph}
+                      </Typography>
+                    ))}
+                </Stack>
               )}
 
               <Box sx={{ pt: 1 }}>
