@@ -44,6 +44,13 @@ const NAV_ITEMS = [
     activeIcon: 'solar:tv-bold',
   },
   {
+    key: 'anime',
+    title: 'Anime',
+    path: paths.anime,
+    icon: 'solar:star-shine-bold-duotone',
+    activeIcon: 'solar:star-shine-bold',
+  },
+  {
     key: 'live-tv',
     title: 'Live',
     path: paths.liveTv,

@@ -25,6 +25,11 @@ export const navData = [
     icon: <Iconify width={22} icon="iconoir:tv" />,
   },
   {
+    title: 'Anime',
+    path: paths.anime,
+    icon: <Iconify width={22} icon="solar:star-shine-bold-duotone" />,
+  },
+  {
     title: 'Live TV',
     path: paths.liveTv,
     icon: <Iconify width={22} icon="solar:tv-bold-duotone" />,

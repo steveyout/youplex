@@ -69,6 +69,7 @@ export default async function sitemap() {
     '',
     '/movies',
     '/tv',
+    '/anime',
     '/search',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
