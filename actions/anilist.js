@@ -305,6 +305,55 @@ export async function getAnimeDetails(id) {
   };
 }
 
+const FALLBACK_ANIME_PROVIDERS = [{ id: 'zorotv', label: '⛩️ ZoroTV', name: 'ZoroTV' }];
+let cachedAnimeProviders = null;
+let cachedAnimeProvidersAt = 0;
+let inflightAnimeProviders = null;
+
+export async function fetchActiveAnimeProviders({ forceRefresh = false } = {}) {
+  const now = Date.now();
+  if (!forceRefresh && cachedAnimeProviders && now - cachedAnimeProvidersAt < 5 * 60 * 1000) {
+    return cachedAnimeProviders;
+  }
+
+  if (!forceRefresh && inflightAnimeProviders) {
+    return inflightAnimeProviders;
+  }
+
+  inflightAnimeProviders = (async () => {
+    try {
+      const { ts, sig } = signScraperRequest('providers', 'list');
+      const url = `${SCRAPER_API_BASE}/providers/anime?_ts=${encodeURIComponent(ts)}&_sig=${encodeURIComponent(sig)}`;
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          ...getScraperAuthHeaders('providers', 'list'),
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const rawList = Array.isArray(json?.providers) ? json.providers : [];
+      if (rawList.length > 0) {
+        cachedAnimeProviders = rawList.map((p) => ({
+          id: p.id,
+          label: p.label || p.name || p.id,
+          name: p.providerName || p.displayName || p.name || p.id,
+        }));
+        cachedAnimeProvidersAt = Date.now();
+        return cachedAnimeProviders;
+      }
+    } catch {
+      // Fall back to default provider list
+    } finally {
+      inflightAnimeProviders = null;
+    }
+    return cachedAnimeProviders || FALLBACK_ANIME_PROVIDERS;
+  })();
+
+  return inflightAnimeProviders;
+}
+
 export async function getAnimeStreams({
   anilistId,
   malId,
@@ -312,6 +361,7 @@ export async function getAnimeStreams({
   audio = 'sub',
   title = '',
   altTitle = '',
+  provider = '',
   refresh = false,
 }) {
   if (!anilistId) {
@@ -330,6 +380,7 @@ export async function getAnimeStreams({
   if (malId) params.set('malId', String(malId));
   if (title) params.set('title', title);
   if (altTitle && altTitle !== title) params.set('altTitle', altTitle);
+  if (provider) params.set('provider', provider);
   if (refresh) params.set('refresh', 'true');
 
   const url = `${SCRAPER_API_BASE}/scrape/anime/${encodeURIComponent(cleanId)}/${encodeURIComponent(String(episode))}?${params.toString()}`;

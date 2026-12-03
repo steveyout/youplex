@@ -6,11 +6,11 @@ import { Image } from '@/components/image';
 import { Iconify } from '@/components/iconify';
 import Player from '@/components/player/player';
 import { RouterLink } from '@/routes/components';
-import { getAnimeStreams } from '@/actions/anilist';
 import { RatingPill } from '@/sections/movies/post-item';
 import { SocialShare } from '@/components/share/social-share';
 import { SliderRow } from '@/components/slider-row/slider-row';
 import { useMemo, useState, useEffect, useCallback } from 'react';
+import { getAnimeStreams, fetchActiveAnimeProviders } from '@/actions/anilist';
 
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
@@ -47,13 +47,27 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
   const [loadingStreams, setLoadingStreams] = useState(true);
   const [streamError, setStreamError] = useState('');
   const [selectedServerKey, setSelectedServerKey] = useState('auto');
+  const [animeProviders, setAnimeProviders] = useState([]);
+  const [activeProviderId, setActiveProviderId] = useState('');
   const [rangeIndex, setRangeIndex] = useState(
     Math.floor((clampedInitialEp - 1) / EPISODES_PER_RANGE)
   );
   const [episodeJump, setEpisodeJump] = useState('');
 
+  useEffect(() => {
+    let mounted = true;
+    fetchActiveAnimeProviders().then((list) => {
+      if (mounted && Array.isArray(list) && list.length > 0) {
+        setAnimeProviders(list);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const loadStreams = useCallback(
-    async (epNum, audio, forceRefresh = false) => {
+    async (epNum, audio, forceRefresh = false, providerId = activeProviderId) => {
       if (!anime?.id) return;
       setLoadingStreams(true);
       setStreamError('');
@@ -66,11 +80,15 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
           audio,
           title: anime.englishTitle || anime.title,
           altTitle: anime.romajiTitle,
+          provider: providerId,
           refresh: forceRefresh,
         });
 
         const sources = Array.isArray(res?.sources) ? res.sources : [];
         const embeds = Array.isArray(res?.embeds) ? res.embeds : [];
+        if (Array.isArray(res?.available_providers) && res.available_providers.length > 0) {
+          setAnimeProviders(res.available_providers);
+        }
 
         setStreamData({
           sources,
@@ -93,12 +111,12 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
         setLoadingStreams(false);
       }
     },
-    [anime?.id, anime?.idMal, anime?.englishTitle, anime?.title, anime?.romajiTitle]
+    [anime?.id, anime?.idMal, anime?.englishTitle, anime?.title, anime?.romajiTitle, activeProviderId]
   );
 
   useEffect(() => {
-    loadStreams(currentEpisode, audioMode, false);
-  }, [currentEpisode, audioMode, loadStreams]);
+    loadStreams(currentEpisode, audioMode, false, activeProviderId);
+  }, [currentEpisode, audioMode, activeProviderId, loadStreams]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && anime?.id) {
@@ -378,6 +396,38 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
                   );
                 })}
 
+                {animeProviders.length > 0 && (
+                  <>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, ml: 0.5 }}>
+                      PROVIDER:
+                    </Typography>
+                    <Chip
+                      clickable
+                      size="small"
+                      label="Auto"
+                      color={activeProviderId === '' ? 'primary' : 'default'}
+                      variant={activeProviderId === '' ? 'filled' : 'outlined'}
+                      onClick={() => setActiveProviderId('')}
+                      sx={{ fontWeight: 700 }}
+                    />
+                    {animeProviders.map((prov) => {
+                      const active = activeProviderId === prov.id;
+                      return (
+                        <Chip
+                          key={prov.id}
+                          clickable
+                          size="small"
+                          label={prov.label || prov.name || prov.id}
+                          color={active ? 'primary' : 'default'}
+                          variant={active ? 'filled' : 'outlined'}
+                          onClick={() => setActiveProviderId(prov.id)}
+                          sx={{ fontWeight: 700 }}
+                        />
+                      );
+                    })}
+                  </>
+                )}
+
                 <Button
                   size="small"
                   color="inherit"
@@ -528,11 +578,17 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
             border: `1px solid ${theme.palette.divider}`,
           }}
         >
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={3}
+            alignItems={{ xs: 'center', md: 'flex-start' }}
+          >
             <Box
+              data-anime-poster="true"
               sx={{
                 width: { xs: 160, sm: 190, md: 210 },
                 flexShrink: 0,
+                alignSelf: { xs: 'center', md: 'flex-start' },
                 mx: { xs: 'auto', md: 0 },
                 borderRadius: 2,
                 overflow: 'hidden',
