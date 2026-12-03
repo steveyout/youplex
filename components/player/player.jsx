@@ -1399,7 +1399,22 @@ export default function Player({
                 inset: 0,
                 width: '100%',
                 height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 '--video-aspect-ratio': 'unset',
+              },
+              '& media-provider, & [data-media-provider]': {
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              '& media-provider video, & [data-media-provider] video': {
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
               },
             }}
           >

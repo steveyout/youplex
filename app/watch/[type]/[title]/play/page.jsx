@@ -617,7 +617,7 @@ export default function PlayPage() {
         sx={{
           py: { xs: 1.5, sm: 2 },
           px: { xs: 2, sm: 4 },
-          display: 'flex',
+          display: { xs: 'none', sm: 'flex' },
           alignItems: 'center',
           justifyContent: 'space-between',
           borderBottom: `1px solid ${alpha('#ffffff', 0.08)}`,
@@ -1350,13 +1350,22 @@ export default function PlayPage() {
               onRetrySources={retrySources}
               hasNextEpisode={hasNextEpisode}
               onNextEpisode={handleNextEpisode}
+              containerSx={{
+                position: { xs: 'fixed', sm: 'relative' },
+                inset: { xs: 0, sm: 'auto' },
+                width: { xs: '100vw', sm: '100%' },
+                height: { xs: '100dvh', sm: 'auto' },
+                minHeight: { xs: '100dvh', sm: 360, md: 480 },
+                zIndex: { xs: 1150, sm: 'auto' },
+                borderRadius: { xs: 0, sm: 3 },
+              }}
             />
           </Container>
         )}
       </Box>
 
       {/* Bottom Sponsored Ad Banner */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', pb: { xs: 2.5, sm: 3 }, pt: 0.5 }}>
+      <Box sx={{ display: { xs: 'none', sm: 'flex' }, justifyContent: 'center', pb: { xs: 2.5, sm: 3 }, pt: 0.5 }}>
         <AdBanner format="banner" closable label="Sponsored" />
       </Box>
     </Box>
