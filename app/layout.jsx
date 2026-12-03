@@ -7,7 +7,7 @@ import { detectLanguage } from '@/locales/server';
 import { DevToolsGuard } from '@/components/security';
 import { ThemeProvider } from '@/theme/theme-provider';
 import { I18nProvider } from '@/locales/i18n-provider';
-import { ChristmasOverlay } from '@/components/christmas';
+import { SeasonalEffects } from '@/components/seasonal';
 import { ProgressBar } from '@/components/progress-bar';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { MotionLazy } from '@/components/animate/motion-lazy';
@@ -194,7 +194,7 @@ export default async function RootLayout({ children }) {
       <body>
         {getInitColorSchemeScript}
         {enableDevToolsProtection && <DevToolsGuard />}
-        <ChristmasOverlay />
+        <SeasonalEffects />
         <I18nProvider lang={CONFIG.isStaticExport ? undefined : lang}>
           <LocalizationProvider>
             <SettingsProvider

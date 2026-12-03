@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 // ----------------------------------------------------------------------
 
@@ -15,7 +16,15 @@ const HALLOWEEN_CLASSES = [
 ];
 
 export function Halloween() {
+  const pathname = usePathname();
+  const isDisabledRoute = pathname?.startsWith('/embed') || pathname?.endsWith('/play');
+
   useEffect(() => {
+    if (isDisabledRoute) {
+      document.body.classList.remove(...HALLOWEEN_CLASSES);
+      return undefined;
+    }
+
     let isMounted = true;
 
     // Dynamically import halloween.js strictly on the client
@@ -38,8 +47,9 @@ export function Halloween() {
 
     return () => {
       isMounted = false;
+      document.body.classList.remove(...HALLOWEEN_CLASSES);
     };
-  }, []);
+  }, [isDisabledRoute]);
 
   return null;
 }
