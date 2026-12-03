@@ -14,7 +14,6 @@ import {
 } from '@/components/carousel';
 
 import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import { useTheme } from '@mui/material/styles';
@@ -164,54 +163,86 @@ function AnimeHeroSlide({ item, isActive }) {
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14 }}
         >
           <m.div variants={contentItemVariants}>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center" useFlexGap>
               {item.rating > 0 && (
-                <Chip
-                  size="small"
-                  icon={<Iconify icon="solar:star-bold" width={14} sx={{ color: '#F59E0B !important' }} />}
-                  label={item.rating.toFixed(1)}
+                <Stack
+                  data-anime-badge="rating"
+                  direction="row"
+                  alignItems="center"
+                  spacing={0.5}
                   sx={{
-                    color: 'common.white',
-                    fontWeight: 800,
-                    bgcolor: 'rgba(255,255,255,0.12)',
+                    px: 1.5,
+                    py: 0.7,
+                    borderRadius: 999,
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    bgcolor: 'rgba(0,0,0,0.62)',
                     backdropFilter: 'blur(8px)',
-                    border: '1px solid rgba(255,255,255,0.16)',
                   }}
-                />
+                >
+                  <Iconify icon="solar:star-bold" width={15} sx={{ color: 'warning.main' }} />
+                  <Typography sx={{ color: '#FFFFFF', fontSize: 13, fontWeight: 800, lineHeight: 1 }}>
+                    {item.rating.toFixed(1)}
+                  </Typography>
+                </Stack>
               )}
-              <Chip
-                size="small"
-                label={item.format || 'TV'}
+
+              <Box
+                data-anime-badge="format"
                 sx={{
-                  color: 'common.white',
-                  fontWeight: 700,
-                  bgcolor: varAlpha(theme.vars.palette.primary.mainChannel, 0.25),
-                  border: `1px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.45)}`,
+                  px: 1.5,
+                  py: 0.7,
+                  borderRadius: 999,
+                  bgcolor: 'primary.main',
+                  border: `1px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.85)}`,
+                  color: '#FFFFFF',
+                  fontSize: 11,
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  lineHeight: 1,
+                  letterSpacing: 0.5,
                 }}
-              />
+              >
+                {item.format || 'TV'}
+              </Box>
+
               {item.availableEpisodes > 0 && (
-                <Chip
-                  size="small"
-                  label={`${item.availableEpisodes} EP`}
+                <Box
+                  data-anime-badge="episodes"
                   sx={{
-                    color: 'grey.100',
+                    px: 1.5,
+                    py: 0.7,
+                    borderRadius: 999,
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    bgcolor: 'rgba(0,0,0,0.62)',
+                    backdropFilter: 'blur(8px)',
+                    color: '#FFFFFF',
+                    fontSize: 12,
                     fontWeight: 700,
-                    bgcolor: 'rgba(255,255,255,0.1)',
-                    border: '1px solid rgba(255,255,255,0.16)',
+                    lineHeight: 1,
                   }}
-                />
+                >
+                  {item.availableEpisodes} EP
+                </Box>
               )}
+
               {item.seasonYear && (
-                <Chip
-                  size="small"
-                  label={String(item.seasonYear)}
+                <Box
+                  data-anime-badge="year"
                   sx={{
-                    color: 'grey.200',
-                    fontWeight: 600,
-                    bgcolor: 'rgba(255,255,255,0.08)',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    px: 1.5,
+                    py: 0.7,
+                    borderRadius: 999,
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    bgcolor: 'rgba(0,0,0,0.62)',
+                    backdropFilter: 'blur(8px)',
+                    color: '#FFFFFF',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    lineHeight: 1,
                   }}
-                />
+                >
+                  {String(item.seasonYear)}
+                </Box>
               )}
             </Stack>
           </m.div>

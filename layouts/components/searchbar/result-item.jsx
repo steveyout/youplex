@@ -9,7 +9,9 @@ import ListItemButton from '@mui/material/ListItemButton';
 
 export function ResultItem({ title, path, posterPath, onClickItem }) {
   const posterUrl = posterPath
-    ? `https://image.tmdb.org/t/p/w92${posterPath}`
+    ? posterPath.startsWith('http')
+      ? posterPath
+      : `https://image.tmdb.org/t/p/w92${posterPath}`
     : '';
 
   return (

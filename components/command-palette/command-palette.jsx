@@ -1,23 +1,25 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { paths } from '@/routes/paths';
+import { searchMedia } from '@/actions/api';
+import { Iconify } from '@/components/iconify';
+import { browseAnime } from '@/actions/anilist';
 import { useRouter, usePathname } from 'next/navigation';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Dialog from '@mui/material/Dialog';
+import { alpha } from '@mui/material/styles';
 import InputBase from '@mui/material/InputBase';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
-import { alpha } from '@mui/material/styles';
-
-import { searchMedia } from '@/actions/api';
-import { Iconify } from '@/components/iconify';
 
 const QUICK_LINKS = [
   { label: 'Trending Movies', path: '/movies', icon: 'solar:clapperboard-play-bold-duotone' },
   { label: 'Top TV Shows', path: '/tv', icon: 'solar:tv-bold-duotone' },
+  { label: 'Browse Anime', path: '/anime', icon: 'solar:star-shine-bold-duotone' },
   { label: 'Bookmarks', path: '/bookmarks', icon: 'solar:bookmark-bold-duotone' },
   { label: 'Watch History', path: '/history', icon: 'solar:history-bold-duotone' },
 ];
@@ -75,12 +77,36 @@ export function CommandPalette() {
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await searchMedia(trimmed);
+        const [tmdbRes, animeRes] = await Promise.allSettled([
+          searchMedia(trimmed),
+          browseAnime({ search: trimmed, perPage: 5, sort: 'POPULARITY_DESC' }),
+        ]);
+
         if (!cancelled) {
-          const filtered = (res?.results || [])
+          const mediaItems = (tmdbRes.status === 'fulfilled' ? tmdbRes.value?.results || [] : [])
             .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-            .slice(0, 8);
-          setResults(filtered);
+            .slice(0, 6);
+
+          const animeItems = (animeRes.status === 'fulfilled' ? animeRes.value?.results || [] : [])
+            .slice(0, 5)
+            .map((item) => ({
+              id: item.id,
+              media_type: 'anime',
+              title: item.title,
+              poster_path: item.coverImage,
+              seasonYear: item.seasonYear,
+              format: item.format,
+              rating: item.rating,
+            }));
+
+          const merged = [];
+          const maxLen = Math.max(mediaItems.length, animeItems.length);
+          for (let i = 0; i < maxLen; i += 1) {
+            if (i < mediaItems.length) merged.push(mediaItems[i]);
+            if (i < animeItems.length) merged.push(animeItems[i]);
+          }
+
+          setResults(merged.slice(0, 10));
           setActiveIndex(0);
         }
       } catch {
@@ -101,6 +127,10 @@ export function CommandPalette() {
       setOpen(false);
       if (item.path) {
         router.push(item.path);
+        return;
+      }
+      if (item.media_type === 'anime') {
+        router.push(paths.animeDetails(item.id));
         return;
       }
       const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
@@ -171,7 +201,7 @@ export function CommandPalette() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Search movies & TV shows... (Arrow keys, Enter to open)"
+          placeholder="Search movies, TV shows & anime... (Arrow keys, Enter to open)"
           sx={{ fontSize: 15 }}
         />
         {loading ? (
@@ -191,14 +221,20 @@ export function CommandPalette() {
         {items.map((item, idx) => {
           const isSelected = idx === activeIndex;
           const isQuick = Boolean(item.path);
+          const isAnime = item.media_type === 'anime';
           const itemTitle = isQuick ? item.label : item.title || item.name;
           const year = !isQuick
-            ? (item.release_date || item.first_air_date || '').split('-')[0]
+            ? isAnime
+              ? item.seasonYear || ''
+              : (item.release_date || item.first_air_date || '').split('-')[0]
             : '';
           const poster =
             !isQuick && item.poster_path
-              ? `https://image.tmdb.org/t/p/w92${item.poster_path}`
+              ? item.poster_path.startsWith('http')
+                ? item.poster_path
+                : `https://image.tmdb.org/t/p/w92${item.poster_path}`
               : null;
+          const ratingValue = isAnime ? item.rating : item.vote_average;
 
           return (
             <Stack
@@ -238,9 +274,9 @@ export function CommandPalette() {
                 </Typography>
                 {!isQuick && (
                   <Typography variant="caption" color="text.secondary">
-                    {item.media_type === 'tv' ? 'TV Series' : 'Movie'}
+                    {isAnime ? `Anime • ${item.format || 'TV'}` : item.media_type === 'tv' ? 'TV Series' : 'Movie'}
                     {year ? ` • ${year}` : ''}
-                    {item.vote_average ? ` • Rating ${item.vote_average.toFixed(1)}` : ''}
+                    {ratingValue ? ` • Rating ${Number(ratingValue).toFixed(1)}` : ''}
                   </Typography>
                 )}
               </Box>

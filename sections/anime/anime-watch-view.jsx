@@ -571,7 +571,13 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
               {!!anime.genres?.length && (
                 <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
                   {anime.genres.map((genre) => (
-                    <Chip key={genre} size="small" label={genre} sx={{ fontWeight: 600 }} />
+                    <Chip
+                      key={genre}
+                      size="small"
+                      variant="outlined"
+                      label={genre}
+                      sx={{ fontWeight: 600, color: 'text.primary', borderColor: 'divider' }}
+                    />
                   ))}
                 </Stack>
               )}
