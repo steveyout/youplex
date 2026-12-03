@@ -1394,11 +1394,12 @@ export default function Player({
               height: '100%',
               bgcolor: '#000',
               zIndex: playbackError ? 12 : 1,
-              '& media-player': {
+              '& media-player, & [data-media-player]': {
                 position: 'absolute',
                 inset: 0,
                 width: '100%',
                 height: '100%',
+                aspectRatio: 'unset',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1411,9 +1412,10 @@ export default function Player({
                 alignItems: 'center',
                 justifyContent: 'center',
               },
-              '& media-provider video, & [data-media-provider] video': {
+              '& media-provider video, & [data-media-provider] video, & [data-media-player] video': {
                 width: '100%',
                 height: '100%',
+                maxHeight: '100%',
                 objectFit: 'contain',
               },
             }}
@@ -1427,6 +1429,13 @@ export default function Player({
               autoPlay
               playsInline
               title={title || ''}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                aspectRatio: 'unset',
+              }}
               googleCast={{
                 androidReceiverCompatible: true,
               }}
@@ -1517,7 +1526,15 @@ export default function Player({
                 handlePlaybackFailure(detail, 'hls');
               }}
             >
-              <MediaProvider>
+              <MediaProvider
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 {normalizedSubtitles.map((track, index) => (
                   <Track
                     key={`${track.url}-${index}`}
@@ -1907,7 +1924,7 @@ export default function Player({
           boxShadow: { xs: 'none', sm: `0 24px 60px -12px ${alpha('#000000', 0.9)}` },
           '--media-brand': BRAND_COLOR,
           '--media-font-family': '"Public Sans", sans-serif',
-          '& media-player': {
+          '& media-player, & [data-media-player]': {
             position: 'absolute',
             inset: 0,
             width: '100%',
