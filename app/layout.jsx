@@ -7,7 +7,7 @@ import { detectLanguage } from '@/locales/server';
 import { DevToolsGuard } from '@/components/security';
 import { ThemeProvider } from '@/theme/theme-provider';
 import { I18nProvider } from '@/locales/i18n-provider';
-import { Halloween } from '@/components/halloween';
+import { ChristmasOverlay } from '@/components/christmas';
 import { ProgressBar } from '@/components/progress-bar';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { MotionLazy } from '@/components/animate/motion-lazy';
@@ -191,10 +191,10 @@ export default async function RootLayout({ children }) {
           <script dangerouslySetInnerHTML={{ __html: antiInspectScript }} />
         )}
       </head>
-      <body className="halloween halloween-screen-left-top halloween-screen-right-bottom halloween-eyes halloween-witches halloween-spider-drop halloween-tombstones">
+      <body>
         {getInitColorSchemeScript}
         {enableDevToolsProtection && <DevToolsGuard />}
-        <Halloween />
+        <ChristmasOverlay />
         <I18nProvider lang={CONFIG.isStaticExport ? undefined : lang}>
           <LocalizationProvider>
             <SettingsProvider
