@@ -43,6 +43,7 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
     embeds: [],
     subtitles: [],
     mappings: null,
+    providerLabel: '',
   });
   const [loadingStreams, setLoadingStreams] = useState(true);
   const [streamError, setStreamError] = useState('');
@@ -95,6 +96,7 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
           embeds,
           subtitles: Array.isArray(res?.subtitles) ? res.subtitles : [],
           mappings: res?.mappings || null,
+          providerLabel: res?.providerLabel || res?.providerName || '',
         });
 
         if (sources.length > 0) {
@@ -370,7 +372,11 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
                     clickable
                     size="small"
                     icon={<Iconify icon="solar:play-circle-bold" width={16} />}
-                    label="Direct HD"
+                    label={
+                      streamData.providerLabel
+                        ? `Direct HD (${streamData.providerLabel})`
+                        : 'Direct HD'
+                    }
                     color={selectedServerKey === 'direct' ? 'primary' : 'default'}
                     variant={selectedServerKey === 'direct' ? 'filled' : 'outlined'}
                     onClick={() => setSelectedServerKey('direct')}
@@ -381,13 +387,15 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
                 {streamData.embeds.map((emb, idx) => {
                   const key = emb.id || `embed-${idx}`;
                   const active = selectedServerKey === key && !usingDirectPlayer;
+                  const baseLabel = emb.name || `Mirror ${idx + 1}`;
+                  const displayLabel = hasDirectSources ? `Backup • ${baseLabel}` : baseLabel;
                   return (
                     <Chip
                       key={key}
                       clickable
                       size="small"
                       icon={<Iconify icon="solar:server-square-bold" width={15} />}
-                      label={emb.name || `Server ${idx + 1}`}
+                      label={displayLabel}
                       color={active ? 'primary' : 'default'}
                       variant={active ? 'filled' : 'outlined'}
                       onClick={() => setSelectedServerKey(key)}

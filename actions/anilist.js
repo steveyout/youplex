@@ -307,7 +307,7 @@ export async function getAnimeDetails(id) {
   };
 }
 
-const FALLBACK_ANIME_PROVIDERS = [{ id: 'zorotv', label: '⛩️ ZoroTV', name: 'ZoroTV' }];
+const FALLBACK_ANIME_PROVIDERS = [{ id: 'zorotv', label: '⛩️ Kitsune', name: 'Kitsune' }];
 let cachedAnimeProviders = null;
 let cachedAnimeProvidersAt = 0;
 let inflightAnimeProviders = null;
