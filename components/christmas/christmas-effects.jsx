@@ -14,20 +14,39 @@ export function ChristmasOverlay() {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [showBurst, setShowBurst] = useState(false);
+  const [snowCount, setSnowCount] = useState(32);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (motionQuery?.matches) {
+      setReducedMotion(true);
+    }
+    setSnowCount(window.innerWidth < 768 ? 18 : 32);
+
+    const onVisibilityChange = () => {
+      setPageVisible(document.visibilityState === 'visible');
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     try {
-      if (typeof window !== 'undefined' && !sessionStorage.getItem(SESSION_BURST_KEY)) {
+      if (!sessionStorage.getItem(SESSION_BURST_KEY)) {
         sessionStorage.setItem(SESSION_BURST_KEY, '1');
         setShowBurst(true);
       }
     } catch {
       // ignore storage errors
     }
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted || reducedMotion || !pageVisible) return null;
 
   // Keep embedded and full-screen video playback unobstructed
   if (pathname?.startsWith('/embed') || pathname?.endsWith('/play')) {
@@ -36,7 +55,7 @@ export function ChristmasOverlay() {
 
   return (
     <ChristmasEffects
-      snowflakeCount={90}
+      snowflakeCount={snowCount}
       showText={false}
       fireworks={showBurst}
     />

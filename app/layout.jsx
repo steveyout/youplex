@@ -186,6 +186,8 @@ export default async function RootLayout({ children }) {
   return (
     <html lang={lang ?? 'en'} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
+        <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://s4.anilist.co" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: extensionErrorSuppressor }} />
         {enableDevToolsProtection && (
           <script dangerouslySetInnerHTML={{ __html: antiInspectScript }} />

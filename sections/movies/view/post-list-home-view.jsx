@@ -366,15 +366,25 @@ export function PostListHomeView({ categories = {}, pageType = 'all' }) {
 
 function BoxSection({ sectionKey, title, icon, posts, index, disableFeatured = false }) {
   const theme = useTheme();
+  const isDeferred = index >= 1;
 
   return (
-    <Stack spacing={3}>
+    <Stack
+      spacing={3}
+      sx={
+        isDeferred
+          ? {
+              contentVisibility: 'auto',
+              containIntrinsicSize: 'auto none auto 420px',
+            }
+          : undefined
+      }
+    >
       <m.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.05, margin: '100px 0px' }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        style={{ willChange: 'opacity, transform' }}
       >
         <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Typography

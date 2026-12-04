@@ -1,52 +1,41 @@
 'use client';
 
-import { useScroll, useMotionValueEvent } from 'framer-motion';
-import { useRef, useMemo, useState, useCallback } from 'react';
+import { useRef, useMemo, useState, useEffect } from 'react';
 
 // ----------------------------------------------------------------------
 
 export function useScrollOffSetTop(top = 0) {
   const elementRef = useRef(null);
-
-  const { scrollY } = useScroll();
-
   const [offsetTop, setOffsetTop] = useState(false);
 
-  const handleScrollChange = useCallback(
-    (val) => {
-      const scrollHeight = Math.round(val);
+  useEffect(() => {
+    let frameId = null;
 
-      if (elementRef?.current) {
-        const rect = elementRef.current.getBoundingClientRect();
-        const elementTop = Math.round(rect.top);
+    const updateOffset = () => {
+      frameId = null;
+      const nextOffset = elementRef.current
+        ? Math.round(elementRef.current.getBoundingClientRect().top) < top
+        : (window.scrollY || document.documentElement?.scrollTop || 0) > top;
 
-        setOffsetTop(elementTop < top);
-      } else {
-        setOffsetTop(scrollHeight > top);
+      setOffsetTop((prev) => (prev !== nextOffset ? nextOffset : prev));
+    };
+
+    const onScroll = () => {
+      if (frameId === null) {
+        frameId = window.requestAnimationFrame(updateOffset);
       }
-    },
-    [elementRef, top]
-  );
+    };
 
-  useMotionValueEvent(
-    scrollY,
-    'change',
-    useMemo(() => handleScrollChange, [handleScrollChange])
-  );
+    updateOffset();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
-  const memoizedValue = useMemo(() => ({ elementRef, offsetTop }), [offsetTop]);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+    };
+  }, [top]);
 
-  return memoizedValue;
+  return useMemo(() => ({ elementRef, offsetTop }), [offsetTop]);
 }
-
-/*
- * 1: Applies to top <header/>
- * const { offsetTop } = useScrollOffSetTop(80);
- *
- * Or
- *
- * 2: Applies to element
- * const { offsetTop, elementRef } = useScrollOffSetTop(80);
- * <div ref={elementRef} />
- *
- */

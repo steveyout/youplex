@@ -32,13 +32,13 @@ export function BackgroundGradient() {
           left: '-8%',
           width: { xs: 340, sm: 460, md: 640 },
           height: { xs: 340, sm: 460, md: 640 },
-          filter: { xs: 'none', md: 'blur(90px)' },
-          animation: { xs: 'none', md: 'youplex-drift-a 30s ease-in-out infinite' },
+          filter: 'none',
+          animation: 'none',
           transform: 'translate3d(0, 0, 0)',
           background: `radial-gradient(circle at 50% 50%, ${varAlpha(
             primary.mainChannel,
-            0.28
-          )} 0%, ${varAlpha(primary.mainChannel, 0.08)} 45%, transparent 70%)`,
+            0.22
+          )} 0%, ${varAlpha(primary.mainChannel, 0.06)} 48%, transparent 72%)`,
         }}
       />
 
@@ -49,13 +49,13 @@ export function BackgroundGradient() {
           right: '-14%',
           width: { xs: 380, sm: 520, md: 720 },
           height: { xs: 380, sm: 520, md: 720 },
-          filter: { xs: 'none', md: 'blur(90px)' },
-          animation: { xs: 'none', md: 'youplex-drift-b 38s ease-in-out infinite' },
+          filter: 'none',
+          animation: 'none',
           transform: 'translate3d(0, 0, 0)',
           background: `radial-gradient(circle at 50% 50%, ${varAlpha(
             secondary.mainChannel,
-            0.2
-          )} 0%, ${varAlpha(secondary.mainChannel, 0.06)} 45%, transparent 70%)`,
+            0.16
+          )} 0%, ${varAlpha(secondary.mainChannel, 0.05)} 48%, transparent 72%)`,
         }}
       />
 
@@ -66,13 +66,13 @@ export function BackgroundGradient() {
           left: '16%',
           width: { xs: 380, sm: 540, md: 700 },
           height: { xs: 380, sm: 540, md: 700 },
-          filter: { xs: 'none', md: 'blur(90px)' },
-          animation: { xs: 'none', md: 'youplex-drift-c 44s ease-in-out infinite' },
+          filter: 'none',
+          animation: 'none',
           transform: 'translate3d(0, 0, 0)',
           background: `radial-gradient(circle at 50% 50%, ${varAlpha(
             info.mainChannel,
-            0.15
-          )} 0%, ${varAlpha(info.mainChannel, 0.04)} 45%, transparent 70%)`,
+            0.12
+          )} 0%, ${varAlpha(info.mainChannel, 0.03)} 48%, transparent 72%)`,
         }}
       />
     </Box>

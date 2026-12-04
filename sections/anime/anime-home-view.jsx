@@ -65,11 +65,22 @@ const SORT_OPTIONS = [
   { value: 'START_DATE_DESC', label: 'Newest' },
 ];
 
-function SectionSlider({ title, icon, items = [] }) {
+function SectionSlider({ title, icon, items = [], sectionIndex = 0 }) {
   if (!items.length) return null;
+  const isDeferred = sectionIndex >= 1;
 
   return (
-    <Box sx={{ mb: 5 }}>
+    <Box
+      sx={{
+        mb: 5,
+        ...(isDeferred
+          ? {
+              contentVisibility: 'auto',
+              containIntrinsicSize: 'auto none auto 360px',
+            }
+          : {}),
+      }}
+    >
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
         {icon && <Iconify icon={icon} width={22} sx={{ color: 'primary.main' }} />}
         <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: -0.2 }}>
@@ -383,31 +394,37 @@ export function AnimeHomeView({ initialData = {} }) {
               title="Trending Anime"
               icon="solar:fire-bold-duotone"
               items={trending}
+              sectionIndex={0}
             />
             <SectionSlider
               title="Airing Now"
               icon="solar:broadcast-bold-duotone"
               items={airing}
+              sectionIndex={1}
             />
             <SectionSlider
               title={`Popular ${seasonLabel}`}
               icon="solar:calendar-date-bold-duotone"
               items={seasonPopular}
+              sectionIndex={2}
             />
             <SectionSlider
               title="All-Time Popular"
               icon="solar:crown-bold-duotone"
               items={popular}
+              sectionIndex={3}
             />
             <SectionSlider
               title="Top Rated Anime"
               icon="solar:star-bold-duotone"
               items={topRated}
+              sectionIndex={4}
             />
             <SectionSlider
               title="Anime Movies"
               icon="solar:clapperboard-play-bold-duotone"
               items={movies}
+              sectionIndex={5}
             />
           </Box>
         )}

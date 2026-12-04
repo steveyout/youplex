@@ -45,14 +45,29 @@ export function NavList({ data }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  const handleGetClientRect = useCallback(() => {
+    const element = navItemRef.current;
+
+    if (element) {
+      const rect = element.getBoundingClientRect();
+      setClientRect({
+        top: rect.top,
+        height: rect.height,
+        left: rect.left,
+        width: rect.width,
+      });
+    }
+  }, []);
+
   const handleOpenMenu = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
     if (data.children) {
+      handleGetClientRect();
       setOpenMenu(true);
     }
-  }, [data.children]);
+  }, [data.children, handleGetClientRect]);
 
   const handleCloseMenu = useCallback(() => {
     timeoutRef.current = setTimeout(() => {
@@ -74,31 +89,16 @@ export function NavList({ data }) {
     />
   );
 
-  const handleGetClientRect = useCallback(() => {
-    const element = navItemRef.current;
-
-    if (element) {
-      const rect = element.getBoundingClientRect();
-      setClientRect({
-        top: rect.top,
-        height: rect.height,
-        left: rect.left,
-        width: rect.width,
-      });
-    }
-  }, []);
-
   useEffect(() => {
-    handleGetClientRect();
+    if (!openMenu) return undefined;
 
-    window.addEventListener('scroll', handleGetClientRect);
-    window.addEventListener('resize', handleGetClientRect);
+    handleGetClientRect();
+    window.addEventListener('resize', handleGetClientRect, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', handleGetClientRect);
       window.removeEventListener('resize', handleGetClientRect);
     };
-  }, [handleGetClientRect]);
+  }, [openMenu, handleGetClientRect]);
 
   if (data.children) {
     const isMegaMenu =

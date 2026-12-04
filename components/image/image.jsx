@@ -1,10 +1,7 @@
 import { forwardRef } from 'react';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
 
 import Box from '@mui/material/Box';
 import { styled } from '@mui/material/styles';
-
-import { CONFIG } from 'config-global';
 
 import { imageClasses } from './classes';
 
@@ -39,9 +36,12 @@ export const Image = forwardRef(
     {
       ratio,
       disabledEffect = false,
-      //
       alt,
       src,
+      visibleByDefault,
+      wrapperClassName,
+      slotProps,
+      sx,
       delayTime,
       threshold,
       beforeLoad,
@@ -49,47 +49,13 @@ export const Image = forwardRef(
       placeholder,
       wrapperProps,
       scrollPosition,
-      effect = 'blur',
-      visibleByDefault,
-      wrapperClassName,
+      effect,
       useIntersectionObserver,
-      //
-      slotProps,
-      sx,
       ...other
     },
     ref
   ) => {
-    const content = (
-      <Box
-        component={LazyLoadImage}
-        alt={alt}
-        src={src}
-        delayTime={delayTime}
-        threshold={threshold}
-        beforeLoad={beforeLoad}
-        delayMethod={delayMethod}
-        placeholder={placeholder}
-        wrapperProps={wrapperProps}
-        scrollPosition={scrollPosition}
-        visibleByDefault={visibleByDefault}
-        effect={visibleByDefault || disabledEffect ? undefined : effect}
-        useIntersectionObserver={useIntersectionObserver}
-        wrapperClassName={wrapperClassName || imageClasses.wrapper}
-        placeholderSrc={
-          visibleByDefault || disabledEffect
-            ? `${CONFIG.site.basePath}/assets/transparent.png`
-            : `${CONFIG.site.basePath}/assets/placeholder.svg`
-        }
-        sx={{
-          width: 1,
-          height: 1,
-          objectFit: 'cover',
-          verticalAlign: 'bottom',
-          aspectRatio: ratio,
-        }}
-      />
-    );
+    const isEager = Boolean(visibleByDefault);
 
     return (
       <ImageWrapper
@@ -101,7 +67,23 @@ export const Image = forwardRef(
       >
         {slotProps?.overlay && <Overlay className={imageClasses.overlay} sx={slotProps?.overlay} />}
 
-        {content}
+        <Box
+          component="img"
+          alt={alt || ''}
+          src={src || '/assets/placeholder.jpg'}
+          loading={isEager ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={isEager ? 'high' : 'low'}
+          className={wrapperClassName || imageClasses.wrapper}
+          sx={{
+            display: 'block',
+            width: 1,
+            height: 1,
+            objectFit: 'cover',
+            verticalAlign: 'bottom',
+            ...(ratio ? { aspectRatio: ratio } : {}),
+          }}
+        />
       </ImageWrapper>
     );
   }

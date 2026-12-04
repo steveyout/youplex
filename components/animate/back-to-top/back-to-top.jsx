@@ -17,22 +17,29 @@ export function BackToTop({ threshold = 180, sx, ...other }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollY =
-        window.pageYOffset ??
-        document.documentElement?.scrollTop ??
-        document.body?.scrollTop ??
-        0;
-      setShow(scrollY > threshold);
+    let frameId = null;
+
+    const updateShow = () => {
+      frameId = null;
+      const scrollY = window.scrollY ?? document.documentElement?.scrollTop ?? 0;
+      const nextShow = scrollY > threshold;
+      setShow((prev) => (prev !== nextShow ? nextShow : prev));
     };
 
-    handleScroll();
+    const handleScroll = () => {
+      if (frameId === null) {
+        frameId = window.requestAnimationFrame(updateShow);
+      }
+    };
+
+    updateShow();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    document.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      document.removeEventListener('scroll', handleScroll);
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
     };
   }, [threshold]);
 

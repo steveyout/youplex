@@ -5,6 +5,26 @@ import { fetchActiveScraperProviders } from '@/lib/scrapers/provider-config';
 import { providers, getEmbedUrl, DEFAULT_PROVIDER_ID } from '@/config/providers';
 import { isContentDmcaBlocked } from '@/lib/dmca';
 
+const TMDB_LIST_CACHE_TTL_MS = 5 * 60 * 1000;
+const tmdbListCache = new Map();
+
+async function withTmdbCache(key, fetcher) {
+  const cached = tmdbListCache.get(key);
+  if (cached && Date.now() - cached.ts < TMDB_LIST_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const data = await fetcher();
+  if (data) {
+    if (tmdbListCache.size > 150) {
+      const oldestKey = tmdbListCache.keys().next().value;
+      tmdbListCache.delete(oldestKey);
+    }
+    tmdbListCache.set(key, { ts: Date.now(), data });
+  }
+  return data;
+}
+
 /**
  * Fetch active extractor providers directly from movies-scrapper API (/providers).
  */
@@ -24,11 +44,11 @@ export async function getMovies(endpointOrCategory = 'popular', page = 1) {
     typeof endpointOrCategory === 'string' && endpointOrCategory.startsWith('/')
       ? endpointOrCategory
       : endpoints.tmdb.movie(endpointOrCategory || 'popular');
-  const res = await axios.get(url, {
-    params: { page },
-  });
 
-  return res.data;
+  return withTmdbCache(`movies:${url}:${page}`, async () => {
+    const res = await axios.get(url, { params: { page } });
+    return res.data;
+  });
 }
 
 // ----------------------------------------------------------------------
@@ -43,11 +63,11 @@ export async function getTvShows(endpointOrCategory = 'popular', page = 1) {
     typeof endpointOrCategory === 'string' && endpointOrCategory.startsWith('/')
       ? endpointOrCategory
       : endpoints.tmdb.tv(endpointOrCategory || 'popular');
-  const res = await axios.get(url, {
-    params: { page },
-  });
 
-  return res.data;
+  return withTmdbCache(`tv:${url}:${page}`, async () => {
+    const res = await axios.get(url, { params: { page } });
+    return res.data;
+  });
 }
 
 // ----------------------------------------------------------------------
@@ -58,9 +78,10 @@ export async function getTvShows(endpointOrCategory = 'popular', page = 1) {
  * @param {string} timeWindow - 'day' or 'week'
  */
 export async function getTrending(type = 'all', timeWindow = 'day') {
-  const res = await axios.get(endpoints.tmdb.trending(type, timeWindow));
-
-  return res.data;
+  return withTmdbCache(`trending:${type}:${timeWindow}`, async () => {
+    const res = await axios.get(endpoints.tmdb.trending(type, timeWindow));
+    return res.data;
+  });
 }
 
 // ----------------------------------------------------------------------
