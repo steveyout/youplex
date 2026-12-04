@@ -17,11 +17,14 @@ import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 import Container from '@mui/material/Container';
 import { useTheme } from '@mui/material/styles';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
+import ListSubheader from '@mui/material/ListSubheader';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { AnimeCard } from './anime-card';
@@ -383,78 +386,150 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
                 </Button>
               </Stack>
 
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" alignItems="center" useFlexGap>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, mr: 0.5 }}>
-                  SERVERS:
-                </Typography>
-
-                {hasDirectSources && (
-                  <Chip
-                    clickable
+              <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center" useFlexGap>
+                {animeProviders.length > 0 && (
+                  <Select
                     size="small"
-                    icon={<Iconify icon="solar:play-circle-bold" width={16} />}
-                    label={
-                      streamData.providerLabel
-                        ? `Direct HD (${streamData.providerLabel})`
-                        : 'Direct HD'
-                    }
-                    color={selectedServerKey === 'direct' ? 'primary' : 'default'}
-                    variant={selectedServerKey === 'direct' ? 'filled' : 'outlined'}
-                    onClick={() => setSelectedServerKey('direct')}
-                    sx={{ fontWeight: 700 }}
-                  />
+                    displayEmpty
+                    value={activeProviderId}
+                    onChange={(e) => setActiveProviderId(e.target.value)}
+                    MenuProps={{
+                      PaperProps: {
+                        sx: {
+                          maxHeight: 320,
+                          mt: 0.75,
+                          borderRadius: 1.5,
+                        },
+                      },
+                    }}
+                    sx={{
+                      minWidth: { xs: 145, sm: 175 },
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      bgcolor: 'background.neutral',
+                      '& .MuiSelect-select': {
+                        py: 0.75,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.75,
+                      },
+                    }}
+                    renderValue={(val) => {
+                      const matched = animeProviders.find((p) => p.id === val);
+                      const label = val
+                        ? matched?.label || matched?.name || val
+                        : 'Auto (Best Direct)';
+                      return (
+                        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+                          <Iconify icon="solar:bolt-bold-duotone" width={16} sx={{ color: 'primary.main', flexShrink: 0 }} />
+                          <Typography variant="caption" noWrap sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
+                            {label}
+                          </Typography>
+                        </Stack>
+                      );
+                    }}
+                  >
+                    <MenuItem value="">
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        Auto (Best Direct)
+                      </Typography>
+                    </MenuItem>
+                    {animeProviders.map((prov) => (
+                      <MenuItem key={prov.id} value={prov.id}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {prov.label || prov.name || prov.id}
+                        </Typography>
+                      </MenuItem>
+                    ))}
+                  </Select>
                 )}
 
-                {streamData.embeds.map((emb, idx) => {
-                  const key = emb.id || `embed-${idx}`;
-                  const active = selectedServerKey === key && !usingDirectPlayer;
-                  const baseLabel = emb.name || `Mirror ${idx + 1}`;
-                  const displayLabel = hasDirectSources ? `Backup • ${baseLabel}` : baseLabel;
-                  return (
-                    <Chip
-                      key={key}
-                      clickable
-                      size="small"
-                      icon={<Iconify icon="solar:server-square-bold" width={15} />}
-                      label={displayLabel}
-                      color={active ? 'primary' : 'default'}
-                      variant={active ? 'filled' : 'outlined'}
-                      onClick={() => setSelectedServerKey(key)}
-                      sx={{ fontWeight: 700 }}
-                    />
-                  );
-                })}
-
-                {animeProviders.length > 0 && (
-                  <>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, ml: 0.5 }}>
-                      PROVIDER:
-                    </Typography>
-                    <Chip
-                      clickable
-                      size="small"
-                      label="Auto"
-                      color={activeProviderId === '' ? 'primary' : 'default'}
-                      variant={activeProviderId === '' ? 'filled' : 'outlined'}
-                      onClick={() => setActiveProviderId('')}
-                      sx={{ fontWeight: 700 }}
-                    />
-                    {animeProviders.map((prov) => {
-                      const active = activeProviderId === prov.id;
+                {(hasDirectSources || streamData.embeds.length > 0) && (
+                  <Select
+                    size="small"
+                    displayEmpty
+                    value={
+                      usingDirectPlayer
+                        ? 'direct'
+                        : activeEmbed
+                        ? activeEmbed.id || 'embed-0'
+                        : ''
+                    }
+                    onChange={(e) => setSelectedServerKey(e.target.value)}
+                    MenuProps={{
+                      PaperProps: {
+                        sx: {
+                          maxHeight: 320,
+                          mt: 0.75,
+                          borderRadius: 1.5,
+                        },
+                      },
+                    }}
+                    sx={{
+                      minWidth: { xs: 165, sm: 215 },
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      bgcolor: 'background.neutral',
+                      '& .MuiSelect-select': {
+                        py: 0.75,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.75,
+                      },
+                    }}
+                    renderValue={(val) => {
+                      let label = 'Select Server';
+                      if (val === 'direct' && hasDirectSources) {
+                        label = streamData.providerLabel
+                          ? `Direct HD (${streamData.providerLabel})`
+                          : 'Direct HD';
+                      } else if (activeEmbed) {
+                        label = activeEmbed.name || 'Mirror';
+                      }
                       return (
-                        <Chip
-                          key={prov.id}
-                          clickable
-                          size="small"
-                          label={prov.label || prov.name || prov.id}
-                          color={active ? 'primary' : 'default'}
-                          variant={active ? 'filled' : 'outlined'}
-                          onClick={() => setActiveProviderId(prov.id)}
-                          sx={{ fontWeight: 700 }}
-                        />
+                        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+                          <Iconify
+                            icon={val === 'direct' ? 'solar:play-circle-bold' : 'solar:server-square-bold'}
+                            width={16}
+                            sx={{ color: val === 'direct' ? 'primary.main' : 'text.secondary', flexShrink: 0 }}
+                          />
+                          <Typography variant="caption" noWrap sx={{ fontWeight: 700, fontSize: '0.8rem' }}>
+                            {label}
+                          </Typography>
+                        </Stack>
+                      );
+                    }}
+                  >
+                    {hasDirectSources && (
+                      <ListSubheader sx={{ fontSize: '0.7rem', fontWeight: 800, lineHeight: '28px' }}>
+                        DIRECT STREAM
+                      </ListSubheader>
+                    )}
+                    {hasDirectSources && (
+                      <MenuItem value="direct">
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {streamData.providerLabel
+                            ? `Direct HD (${streamData.providerLabel})`
+                            : 'Direct HD'}
+                        </Typography>
+                      </MenuItem>
+                    )}
+                    {streamData.embeds.length > 0 && (
+                      <ListSubheader sx={{ fontSize: '0.7rem', fontWeight: 800, lineHeight: '28px' }}>
+                        BACKUP MIRRORS
+                      </ListSubheader>
+                    )}
+                    {streamData.embeds.map((emb, idx) => {
+                      const key = emb.id || `embed-${idx}`;
+                      return (
+                        <MenuItem key={key} value={key}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {emb.name || `Mirror ${idx + 1}`}
+                          </Typography>
+                        </MenuItem>
                       );
                     })}
-                  </>
+                  </Select>
                 )}
 
                 <Button
@@ -463,7 +538,7 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
                   onClick={() => loadStreams(currentEpisode, audioMode, true)}
                   disabled={loadingStreams}
                   startIcon={<Iconify icon="solar:refresh-bold" width={15} />}
-                  sx={{ ml: 0.5 }}
+                  sx={{ ml: 0.25 }}
                 >
                   Refresh
                 </Button>
