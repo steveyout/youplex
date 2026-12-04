@@ -30,6 +30,26 @@ import { AnimeCard } from './anime-card';
 
 const EPISODES_PER_RANGE = 50;
 
+function buildBackupAnimeMirrors(malId, episode, audio) {
+  if (!malId) return [];
+  const safeMal = encodeURIComponent(String(malId));
+  const ep = Math.max(1, parseInt(episode, 10) || 1);
+  const mode = String(audio).toLowerCase() === 'dub' ? 'dub' : 'sub';
+  const tag = mode.toUpperCase();
+  return [
+    {
+      id: `backup-mirror-a-${mode}`,
+      name: `Mirror A (${tag})`,
+      url: `https://megavid.buzz/mal/${safeMal}/${ep}/${mode}`,
+    },
+    {
+      id: `backup-mirror-b-${mode}`,
+      name: `Mirror B (${tag})`,
+      url: `https://megaplay.buzz/stream/ani/${safeMal}/${ep}/${mode}`,
+    },
+  ];
+}
+
 export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub' }) {
   const theme = useTheme();
 
@@ -86,7 +106,8 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
         });
 
         const sources = Array.isArray(res?.sources) ? res.sources : [];
-        const embeds = Array.isArray(res?.embeds) ? res.embeds : [];
+        const effectiveMalId = anime?.idMal || res?.mappings?.malId || null;
+        const embeds = buildBackupAnimeMirrors(effectiveMalId, epNum, audio);
         if (Array.isArray(res?.available_providers) && res.available_providers.length > 0) {
           setAnimeProviders(res.available_providers);
         }
@@ -105,7 +126,7 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
           setSelectedServerKey(embeds[0].id || 'embed-0');
         } else {
           setSelectedServerKey('none');
-          setStreamError(res?.error || 'No streams or embed servers returned for this episode.');
+          setStreamError(res?.error || 'No streams or backup mirrors returned for this episode.');
         }
       } catch (err) {
         setStreamError(err?.message || 'Failed to load episode streams.');
