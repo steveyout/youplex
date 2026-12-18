@@ -30,6 +30,11 @@ export const navData = [
     icon: <Iconify width={22} icon="solar:star-shine-bold-duotone" />,
   },
   {
+    title: 'Asia',
+    path: paths.asia,
+    icon: <Iconify width={22} icon="solar:globus-bold-duotone" />,
+  },
+  {
     title: 'Live TV',
     path: paths.liveTv,
     icon: <Iconify width={22} icon="solar:tv-bold-duotone" />,

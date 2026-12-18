@@ -20,6 +20,7 @@ export const paths = {
   tv: '/tv',
   anime: '/anime',
   animeDetails: (id) => `/anime/${id}`,
+  asia: '/asia',
   liveTv: '/live-tv',
   search: '/search',
   bookmarks: '/bookmarks',

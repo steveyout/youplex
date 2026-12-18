@@ -20,6 +20,7 @@ const QUICK_LINKS = [
   { label: 'Trending Movies', path: '/movies', icon: 'solar:clapperboard-play-bold-duotone' },
   { label: 'Top TV Shows', path: '/tv', icon: 'solar:tv-bold-duotone' },
   { label: 'Browse Anime', path: '/anime', icon: 'solar:star-shine-bold-duotone' },
+  { label: 'Asian Dramas', path: '/asia', icon: 'solar:globus-bold-duotone' },
   { label: 'Bookmarks', path: '/bookmarks', icon: 'solar:bookmark-bold-duotone' },
   { label: 'Watch History', path: '/history', icon: 'solar:history-bold-duotone' },
 ];
