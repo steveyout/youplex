@@ -1,7 +1,32 @@
 import axios from '@/utils/axios';
 import { isContentDmcaBlocked } from '@/lib/dmca';
+import {
+  signScraperRequest,
+  getScraperAuthHeaders,
+  decryptScraperPayload,
+} from '@/lib/scrapers/scraper-security';
 
 // ----------------------------------------------------------------------
+
+const SCRAPER_API_BASE = (
+  process.env.NEXT_PUBLIC_SCRAPER_API_URL || 'https://api.youplex.site'
+).replace(/\/+$/, '');
+
+const FALLBACK_ASIAN_PROVIDERS = [
+  {
+    id: 'asiaflix',
+    label: '🪷 Lotus',
+    name: 'Lotus',
+    displayName: 'Lotus',
+    providerName: 'Lotus',
+    supportedContent: ['tv', 'movie'],
+    isAsianProvider: true,
+  },
+];
+
+let cachedAsianProviders = null;
+let cachedAsianProvidersAt = 0;
+let inflightAsianProviders = null;
 
 const TMDB_IMAGE_POSTER = 'https://image.tmdb.org/t/p/w500';
 const TMDB_IMAGE_BACKDROP = 'https://image.tmdb.org/t/p/w1280';
@@ -439,4 +464,179 @@ export async function browseAsia({
   }
 
   return discoverAsia(targetType, discoverParams, country);
+}
+
+// ----------------------------------------------------------------------
+
+export function isAsianMedia(media) {
+  if (!media || typeof media !== 'object') return false;
+
+  const genreIds = [
+    ...(Array.isArray(media.genre_ids) ? media.genre_ids : []),
+    ...(Array.isArray(media.genres) ? media.genres.map((g) => g?.id ?? g) : []),
+  ].map(Number);
+
+  // Exclude animation (Anime belongs in /anime)
+  if (genreIds.includes(16)) return false;
+
+  const origins = [
+    ...(Array.isArray(media.origin_country) ? media.origin_country : []),
+    ...(Array.isArray(media.production_countries)
+      ? media.production_countries.map((c) => c?.iso_3166_1).filter(Boolean)
+      : []),
+  ];
+
+  if (origins.some((c) => ASIA_COUNTRY_CODES_SET.has(String(c).toUpperCase()))) {
+    return true;
+  }
+
+  const lang = String(media.original_language || '').toLowerCase();
+  return ASIA_LANG_SET.has(lang);
+}
+
+export async function fetchActiveAsianProviders({ forceRefresh = false } = {}) {
+  const now = Date.now();
+  if (!forceRefresh && cachedAsianProviders && now - cachedAsianProvidersAt < DATA_CACHE_TTL_MS) {
+    return cachedAsianProviders;
+  }
+
+  if (!forceRefresh && inflightAsianProviders) {
+    return inflightAsianProviders;
+  }
+
+  inflightAsianProviders = (async () => {
+    try {
+      const { ts, sig } = signScraperRequest('providers', 'list');
+      const url = `${SCRAPER_API_BASE}/providers/asian?_ts=${encodeURIComponent(ts)}&_sig=${encodeURIComponent(sig)}`;
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          ...getScraperAuthHeaders('providers', 'list'),
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const rawList = Array.isArray(json?.providers) ? json.providers : [];
+      if (rawList.length > 0) {
+        cachedAsianProviders = rawList.map((p) => {
+          const cleanName = p.providerName || p.displayName || p.name || p.id;
+          return {
+            id: p.id,
+            label: p.label || p.name || p.id,
+            name: cleanName,
+            displayName: p.displayName || cleanName,
+            providerName: cleanName,
+            priority: p.priority ?? 0,
+            supportedContent: ['tv', 'movie'],
+            isAsianProvider: true,
+          };
+        });
+        cachedAsianProvidersAt = Date.now();
+        return cachedAsianProviders;
+      }
+    } catch {
+      // Fall back to default Asian provider list
+    } finally {
+      inflightAsianProviders = null;
+    }
+    return cachedAsianProviders || FALLBACK_ASIAN_PROVIDERS;
+  })();
+
+  return inflightAsianProviders;
+}
+
+export async function getAsianStreams({
+  type = 'tv',
+  tmdbId,
+  season = 1,
+  episode = 1,
+  title = '',
+  altTitle = '',
+  year = '',
+  provider = '',
+  refresh = false,
+} = {}) {
+  const cleanId = tmdbId != null ? String(tmdbId).trim() : '';
+  const cleanType = type === 'movie' ? 'movie' : 'tv';
+  const signTarget = cleanId || String(title || '').trim();
+
+  if (!signTarget) {
+    return { success: false, sources: [], subtitles: [] };
+  }
+
+  if (isContentDmcaBlocked({ id: cleanId, type: cleanType, title })) {
+    return {
+      success: false,
+      sources: [],
+      subtitles: [],
+      error: 'Gone - Content removed pursuant to DMCA',
+    };
+  }
+
+  const { ts, sig } = signScraperRequest('asian', signTarget);
+  const params = new URLSearchParams({
+    _enc: '1',
+    _ts: ts,
+    _sig: sig,
+  });
+
+  if (title) params.set('title', title);
+  if (altTitle && altTitle !== title) params.set('altTitle', altTitle);
+  if (year) params.set('year', String(year));
+  if (provider) params.set('provider', provider);
+  if (refresh) params.set('refresh', 'true');
+
+  const path =
+    cleanType === 'movie'
+      ? `/scrape/asian/movie/${encodeURIComponent(cleanId || signTarget)}`
+      : `/scrape/asian/tv/${encodeURIComponent(cleanId || signTarget)}/${encodeURIComponent(String(season || 1))}/${encodeURIComponent(String(episode || 1))}`;
+
+  const url = `${SCRAPER_API_BASE}${path}?${params.toString()}`;
+
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        ...getScraperAuthHeaders('asian', signTarget),
+      },
+      cache: 'no-store',
+    });
+
+    const json = await res.json();
+    const decrypted = decryptScraperPayload(json);
+    if (!res.ok) {
+      return {
+        success: false,
+        error: decrypted?.error || `HTTP ${res.status}`,
+        sources: [],
+        subtitles: [],
+      };
+    }
+
+    const sources = Array.isArray(decrypted?.sources) ? decrypted.sources : [];
+    return {
+      ...decrypted,
+      success: Boolean(decrypted?.success || sources.length > 0),
+      sources,
+      subtitles: Array.isArray(decrypted?.subtitles) ? decrypted.subtitles : [],
+      provider: decrypted?.provider || provider || 'asiaflix',
+      providerLabel: (
+        decrypted?.providerLabel ||
+        decrypted?.label ||
+        decrypted?.providerName ||
+        decrypted?.provider ||
+        'Lotus'
+      )
+        .replace(/\s*\([^)]*\)/g, '')
+        .trim(),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err?.message || 'Failed to load Asian streams',
+      sources: [],
+      subtitles: [],
+    };
+  }
 }
