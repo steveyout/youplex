@@ -110,7 +110,12 @@ export default function PlayPage() {
 
   const mergedExtractorProviders = useMemo(() => {
     if (!isAsianTitle) return extractorProviders;
-    return asianProviders.length > 0 ? asianProviders : FALLBACK_ASIAN_PROVIDERS;
+    const asianList = asianProviders.length > 0 ? asianProviders : FALLBACK_ASIAN_PROVIDERS;
+    const seen = new Set(asianList.map((p) => String(p.id).toLowerCase()));
+    return [
+      ...asianList,
+      ...extractorProviders.filter((p) => !seen.has(String(p.id).toLowerCase())),
+    ];
   }, [isAsianTitle, asianProviders, extractorProviders]);
 
   // Live scrape feedback & auto-switching progress
@@ -315,18 +320,6 @@ export default function PlayPage() {
               }
               return asianRes;
             }
-
-            if (active) {
-              setScrapeFeedback({
-                activeProviderId: asianRes?.provider || 'asiaflix',
-                activeProviderName: asianRes?.providerLabel || '🪷 Lotus',
-                status: 'failure',
-                percentage: 100,
-                message: asianRes?.error || 'No Asian stream sources found for this episode.',
-                attemptedProviders: [asianRes?.provider || 'asiaflix'],
-              });
-            }
-            return asianRes || { success: false, error: 'No Asian stream sources found.', sources: [], subtitles: [] };
           }
 
           return getPlaySources(type, data.id || id, initialPlaybackOptions, handleScrapeProgress);
@@ -472,33 +465,39 @@ export default function PlayPage() {
           const nextProvider = candidates.find(
             (p) => !failedProvidersRef.current.has(p.id)
           );
-          if (!nextProvider) {
-            setSourcesError('No more Asian stream sources available.');
-            return false;
+          if (nextProvider) {
+            const asianData = await getAsianStreams({
+              type,
+              tmdbId: targetId,
+              season: resolvedSeason,
+              episode: resolvedEpisode,
+              title: playbackOptions.title,
+              altTitle: movieOrShow?.original_title || movieOrShow?.original_name || '',
+              year: playbackOptions.year,
+              provider: nextProvider.id,
+            });
+            const hasAsianSources = (asianData?.sources || []).length > 0;
+            if (asianData?.success || hasAsianSources) {
+              setDirectSources(asianData);
+              setSourcesError(null);
+              return true;
+            }
+            failedProvidersRef.current.add(nextProvider.id);
           }
-          const asianData = await getAsianStreams({
-            type,
-            tmdbId: targetId,
-            season: resolvedSeason,
-            episode: resolvedEpisode,
-            title: playbackOptions.title,
-            altTitle: movieOrShow?.original_title || movieOrShow?.original_name || '',
-            year: playbackOptions.year,
-            provider: nextProvider.id,
-          });
-          const hasAsianSources = (asianData?.sources || []).length > 0;
-          if (asianData?.success || hasAsianSources) {
-            setDirectSources(asianData);
-            setSourcesError(null);
-            return true;
-          }
-          failedProvidersRef.current.add(nextProvider.id);
-          setSourcesError(asianData?.error || 'No more Asian stream sources available.');
-          return false;
         }
 
+        const asianIdSet = new Set(
+          (asianProviders.length > 0 ? asianProviders : FALLBACK_ASIAN_PROVIDERS).map((p) =>
+            String(p.id).toLowerCase()
+          )
+        );
+        const startFromStandard =
+          failedProviderId && !asianIdSet.has(String(failedProviderId).toLowerCase())
+            ? failedProviderId
+            : undefined;
+
         const opts = {
-          startFrom: failedProviderId,
+          startFrom: startFromStandard,
           exclude: Array.from(failedProvidersRef.current),
           ...playbackOptions,
         };
@@ -551,11 +550,10 @@ export default function PlayPage() {
           ...playbackOptions,
         };
         const targetId = id || movieOrShow?.id;
-        const isAsianChoice =
-          isAsianTitle ||
-          asianProviders.some(
-            (p) => String(p.id).toLowerCase() === String(providerId || '').toLowerCase()
-          );
+        const asianList = asianProviders.length > 0 ? asianProviders : FALLBACK_ASIAN_PROVIDERS;
+        const isAsianChoice = asianList.some(
+          (p) => String(p.id).toLowerCase() === String(providerId || '').toLowerCase()
+        );
 
         const data = isAsianChoice
           ? await getAsianStreams({
@@ -594,7 +592,6 @@ export default function PlayPage() {
       movieOrShow?.original_name,
       resolvedSeason,
       resolvedEpisode,
-      isAsianTitle,
       asianProviders,
       playbackOptions,
       handleScrapeProgress,
@@ -615,7 +612,7 @@ export default function PlayPage() {
         let data = null;
 
         if (isAsianTitle) {
-          data = await getAsianStreams({
+          const asianRes = await getAsianStreams({
             type,
             tmdbId: targetId,
             season: resolvedSeason,
@@ -625,7 +622,12 @@ export default function PlayPage() {
             year: playbackOptions.year,
             refresh: true,
           });
-        } else {
+          if (asianRes?.success || (asianRes?.sources || []).length > 0) {
+            data = asianRes;
+          }
+        }
+
+        if (!data) {
           data = await getPlaySources(type, targetId, opts, handleScrapeProgress);
         }
 
