@@ -280,7 +280,7 @@ function AsiaHeroSlide({ item, isActive }) {
             <Stack direction="row" spacing={1.5} sx={{ pt: 0.5 }}>
               <Button
                 component={RouterLink}
-                href={paths.watch.play(item.type, item.id, item.title)}
+                href={`${paths.watch.play(item.type, item.id, item.title)}&asian=1`}
                 variant="contained"
                 color="primary"
                 size="large"
@@ -295,7 +295,7 @@ function AsiaHeroSlide({ item, isActive }) {
               </Button>
               <Button
                 component={RouterLink}
-                href={paths.watch.details(item.type, item.id, item.title)}
+                href={`${paths.watch.details(item.type, item.id, item.title)}&asian=1`}
                 variant="outlined"
                 size="large"
                 startIcon={<Iconify icon="solar:info-circle-bold" width={20} />}

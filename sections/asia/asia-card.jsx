@@ -21,7 +21,7 @@ export function AsiaCard({ item }) {
   if (!item) return null;
 
   const { id, type, title, originalTitle, poster, rating, year, countryLabel } = item;
-  const href = paths.watch.details(type, id, title);
+  const href = `${paths.watch.details(type, id, title)}&asian=1`;
   const metaLabel = `${type === 'movie' ? 'Movie' : 'Drama'}${year ? ` • ${year}` : ''}`;
 
   return (
@@ -203,7 +203,7 @@ export function AsiaRankedCard({ item, rank }) {
   if (!item) return null;
 
   const { id, type, title, poster, rating, countryLabel, year } = item;
-  const href = paths.watch.details(type, id, title);
+  const href = `${paths.watch.details(type, id, title)}&asian=1`;
 
   return (
     <Card

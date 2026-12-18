@@ -12,7 +12,7 @@ const SCRAPER_API_BASE = (
   process.env.NEXT_PUBLIC_SCRAPER_API_URL || 'https://api.youplex.site'
 ).replace(/\/+$/, '');
 
-const FALLBACK_ASIAN_PROVIDERS = [
+export const FALLBACK_ASIAN_PROVIDERS = [
   {
     id: 'asiaflix',
     label: '🪷 Lotus',
@@ -173,8 +173,15 @@ function filterValidAsiaItems(rawResults, forcedType, fallbackCountry) {
   for (const raw of rawResults || []) {
     if (!raw?.id || !raw.poster_path) continue;
     const genreIds = Array.isArray(raw.genre_ids) ? raw.genre_ids : [];
-    // Exclude Animation (16) so anime stays cleanly in /anime
-    if (genreIds.includes(16)) continue;
+    // Exclude Animation (16), News (10763), Reality (10764), Talk (10767)
+    if (
+      genreIds.includes(16) ||
+      genreIds.includes(10763) ||
+      genreIds.includes(10764) ||
+      genreIds.includes(10767)
+    ) {
+      continue;
+    }
 
     const item = normalizeAsiaItem(raw, forcedType, fallbackCountry);
     if (!item) continue;
@@ -197,7 +204,7 @@ async function discoverAsia(mediaType, params = {}, fallbackCountry = '') {
 
   const queryParams = {
     include_adult: false,
-    without_genres: '16',
+    without_genres: '16,10763,10764,10767',
     ...params,
   };
 

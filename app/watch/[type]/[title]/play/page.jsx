@@ -29,7 +29,7 @@ import { AdBanner } from '@/components/ads';
 import { Iconify } from '@/components/iconify';
 import { SocialShare } from '@/components/share/social-share';
 import { CLIENT_SCRAPER_CONFIG } from '@/lib/scrapers/provider-config';
-import { isAsianMedia, fetchActiveAsianProviders, getAsianStreams } from '@/actions/asia';
+import { isAsianMedia, fetchActiveAsianProviders, getAsianStreams, FALLBACK_ASIAN_PROVIDERS } from '@/actions/asia';
 import { getMovieOrShow, getPlaySources, getSubtitles, getSeasonDetails, searchMedia, getEpisodeImages, getIntroTimestamps, getActiveProviders } from '@/actions/api';
 
 // ----------------------------------------------------------------------
@@ -109,12 +109,8 @@ export default function PlayPage() {
   }, [isAsianTitle]);
 
   const mergedExtractorProviders = useMemo(() => {
-    if (!isAsianTitle || !asianProviders.length) return extractorProviders;
-    const seen = new Set(asianProviders.map((p) => String(p.id).toLowerCase()));
-    return [
-      ...asianProviders,
-      ...extractorProviders.filter((p) => !seen.has(String(p.id).toLowerCase())),
-    ];
+    if (!isAsianTitle) return extractorProviders;
+    return asianProviders.length > 0 ? asianProviders : FALLBACK_ASIAN_PROVIDERS;
   }, [isAsianTitle, asianProviders, extractorProviders]);
 
   // Live scrape feedback & auto-switching progress
@@ -319,6 +315,18 @@ export default function PlayPage() {
               }
               return asianRes;
             }
+
+            if (active) {
+              setScrapeFeedback({
+                activeProviderId: asianRes?.provider || 'asiaflix',
+                activeProviderName: asianRes?.providerLabel || '🪷 Lotus',
+                status: 'failure',
+                percentage: 100,
+                message: asianRes?.error || 'No Asian stream sources found for this episode.',
+                attemptedProviders: [asianRes?.provider || 'asiaflix'],
+              });
+            }
+            return asianRes || { success: false, error: 'No Asian stream sources found.', sources: [], subtitles: [] };
           }
 
           return getPlaySources(type, data.id || id, initialPlaybackOptions, handleScrapeProgress);
@@ -357,9 +365,11 @@ export default function PlayPage() {
         } else {
           setDirectSources({ sources: [], subtitles: [] });
           setSourcesError(
-            sourceData.status === 'rejected'
-              ? sourceData.reason?.message || 'The providers are taking longer than usual to respond.'
-              : 'The providers are taking longer than usual to respond.'
+            sourceData.status === 'fulfilled'
+              ? sourceData.value?.error || 'The providers are taking longer than usual to respond.'
+              : sourceData.status === 'rejected'
+                ? sourceData.reason?.message || 'The providers are taking longer than usual to respond.'
+                : 'The providers are taking longer than usual to respond.'
           );
         }
 
@@ -456,6 +466,37 @@ export default function PlayPage() {
 
       try {
         const targetId = id || movieOrShow?.id;
+
+        if (isAsianTitle) {
+          const candidates = asianProviders.length > 0 ? asianProviders : FALLBACK_ASIAN_PROVIDERS;
+          const nextProvider = candidates.find(
+            (p) => !failedProvidersRef.current.has(p.id)
+          );
+          if (!nextProvider) {
+            setSourcesError('No more Asian stream sources available.');
+            return false;
+          }
+          const asianData = await getAsianStreams({
+            type,
+            tmdbId: targetId,
+            season: resolvedSeason,
+            episode: resolvedEpisode,
+            title: playbackOptions.title,
+            altTitle: movieOrShow?.original_title || movieOrShow?.original_name || '',
+            year: playbackOptions.year,
+            provider: nextProvider.id,
+          });
+          const hasAsianSources = (asianData?.sources || []).length > 0;
+          if (asianData?.success || hasAsianSources) {
+            setDirectSources(asianData);
+            setSourcesError(null);
+            return true;
+          }
+          failedProvidersRef.current.add(nextProvider.id);
+          setSourcesError(asianData?.error || 'No more Asian stream sources available.');
+          return false;
+        }
+
         const opts = {
           startFrom: failedProviderId,
           exclude: Array.from(failedProvidersRef.current),
@@ -485,7 +526,19 @@ export default function PlayPage() {
         setSourcesLoading(false);
       }
     },
-    [type, id, movieOrShow?.id, playbackOptions, handleScrapeProgress]
+    [
+      type,
+      id,
+      movieOrShow?.id,
+      movieOrShow?.original_title,
+      movieOrShow?.original_name,
+      resolvedSeason,
+      resolvedEpisode,
+      isAsianTitle,
+      asianProviders,
+      playbackOptions,
+      handleScrapeProgress,
+    ]
   );
 
   const selectExtractor = useCallback(
@@ -498,9 +551,11 @@ export default function PlayPage() {
           ...playbackOptions,
         };
         const targetId = id || movieOrShow?.id;
-        const isAsianChoice = asianProviders.some(
-          (p) => String(p.id).toLowerCase() === String(providerId || '').toLowerCase()
-        );
+        const isAsianChoice =
+          isAsianTitle ||
+          asianProviders.some(
+            (p) => String(p.id).toLowerCase() === String(providerId || '').toLowerCase()
+          );
 
         const data = isAsianChoice
           ? await getAsianStreams({
@@ -520,6 +575,9 @@ export default function PlayPage() {
           setSourcesError(null);
           return true;
         }
+        if (isAsianChoice && data?.error) {
+          setSourcesError(data.error);
+        }
         return false;
       } catch (err) {
         console.warn(`[PlayPage] Extractor ${providerId} failed:`, err);
@@ -536,6 +594,7 @@ export default function PlayPage() {
       movieOrShow?.original_name,
       resolvedSeason,
       resolvedEpisode,
+      isAsianTitle,
       asianProviders,
       playbackOptions,
       handleScrapeProgress,
@@ -556,7 +615,7 @@ export default function PlayPage() {
         let data = null;
 
         if (isAsianTitle) {
-          const asianRes = await getAsianStreams({
+          data = await getAsianStreams({
             type,
             tmdbId: targetId,
             season: resolvedSeason,
@@ -566,12 +625,7 @@ export default function PlayPage() {
             year: playbackOptions.year,
             refresh: true,
           });
-          if (asianRes?.success || (asianRes?.sources || []).length > 0) {
-            data = asianRes;
-          }
-        }
-
-        if (!data) {
+        } else {
           data = await getPlaySources(type, targetId, opts, handleScrapeProgress);
         }
 
@@ -588,7 +642,7 @@ export default function PlayPage() {
           }
           return true;
         }
-        throw new Error('The providers did not return a stream yet.');
+        throw new Error(data?.error || 'The providers did not return a stream yet.');
       } catch (err) {
         setSourcesError(err?.message || 'The providers are taking longer than usual to respond.');
         return false;
