@@ -173,9 +173,11 @@ function filterValidAsiaItems(rawResults, forcedType, fallbackCountry) {
   for (const raw of rawResults || []) {
     if (!raw?.id || !raw.poster_path) continue;
     const genreIds = Array.isArray(raw.genre_ids) ? raw.genre_ids : [];
-    // Exclude Animation (16), News (10763), Reality (10764), Talk (10767)
+    // Exclude Animation (16), Documentary (99), Kids (10762), News (10763), Reality (10764), Talk (10767)
     if (
       genreIds.includes(16) ||
+      genreIds.includes(99) ||
+      genreIds.includes(10762) ||
       genreIds.includes(10763) ||
       genreIds.includes(10764) ||
       genreIds.includes(10767)
@@ -204,7 +206,7 @@ async function discoverAsia(mediaType, params = {}, fallbackCountry = '') {
 
   const queryParams = {
     include_adult: false,
-    without_genres: '16,10763,10764,10767',
+    without_genres: '16,99,10762,10763,10764,10767',
     ...params,
   };
 
@@ -276,26 +278,27 @@ export async function getAsiaHomeData() {
       'vote_count.gte': 15,
       page: 1,
     }),
-    // 1: Latest Updates (recently aired)
+    // 1: Latest Updates (recently aired scripted dramas)
     discoverAsia('tv', {
       with_origin_country: ALL_ASIA_COUNTRY_CODES,
       'air_date.gte': pastStr,
       'air_date.lte': todayStr,
       sort_by: 'popularity.desc',
+      'vote_count.gte': 10,
       page: 1,
     }),
     // 2: K-Dramas
-    discoverAsia('tv', { with_origin_country: 'KR', sort_by: 'popularity.desc', page: 1 }, 'KR'),
+    discoverAsia('tv', { with_origin_country: 'KR', sort_by: 'popularity.desc', 'vote_count.gte': 10, page: 1 }, 'KR'),
     // 3: C-Dramas
-    discoverAsia('tv', { with_origin_country: 'CN', sort_by: 'popularity.desc', page: 1 }, 'CN'),
+    discoverAsia('tv', { with_origin_country: 'CN', sort_by: 'popularity.desc', 'vote_count.gte': 10, page: 1 }, 'CN'),
     // 4: Thai Dramas
-    discoverAsia('tv', { with_origin_country: 'TH', sort_by: 'popularity.desc', page: 1 }, 'TH'),
+    discoverAsia('tv', { with_origin_country: 'TH', sort_by: 'popularity.desc', 'vote_count.gte': 10, page: 1 }, 'TH'),
     // 5: Japanese Dramas
-    discoverAsia('tv', { with_origin_country: 'JP', sort_by: 'popularity.desc', page: 1 }, 'JP'),
+    discoverAsia('tv', { with_origin_country: 'JP', sort_by: 'popularity.desc', 'vote_count.gte': 10, page: 1 }, 'JP'),
     // 6: Philippines
-    discoverAsia('tv', { with_origin_country: 'PH', sort_by: 'popularity.desc', page: 1 }, 'PH'),
+    discoverAsia('tv', { with_origin_country: 'PH', sort_by: 'popularity.desc', 'vote_count.gte': 5, page: 1 }, 'PH'),
     // 7: Hong Kong & Taiwan
-    discoverAsia('tv', { with_origin_country: 'HK|TW', sort_by: 'popularity.desc', page: 1 }),
+    discoverAsia('tv', { with_origin_country: 'HK|TW', sort_by: 'popularity.desc', 'vote_count.gte': 5, page: 1 }),
     // 8: Sweet Romance (TV romance keyword 9840)
     discoverAsia('tv', {
       with_origin_country: ALL_ASIA_COUNTRY_CODES,

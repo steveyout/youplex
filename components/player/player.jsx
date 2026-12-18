@@ -463,6 +463,59 @@ export default function Player({
   const autoRetryCountRef = useRef(0);
   const hasStartedPlayingRef = useRef(false);
   const retryTimerRef = useRef(null);
+  const hlsProviderRef = useRef(null);
+
+  // Immediately halt active HLS downloads & playback on navigation click or unmount so route transitions don't stall
+  useEffect(() => {
+    const stopActiveStream = (destroyHls = false) => {
+      try {
+        const video = document.querySelector('media-player video');
+        if (video) {
+          video.pause();
+        }
+      } catch {
+        // Ignore DOM errors
+      }
+      const hls = hlsProviderRef.current?.instance;
+      if (hls) {
+        try {
+          hls.stopLoad?.();
+          if (destroyHls) {
+            hls.destroy?.();
+          }
+        } catch {
+          // Ignore HLS teardown errors
+        }
+      }
+      if (destroyHls) {
+        hlsProviderRef.current = null;
+      }
+    };
+
+    const handleDocClick = (evt) => {
+      if (evt.defaultPrevented || evt.button !== 0 || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey) {
+        return;
+      }
+      const link = evt.target?.closest?.('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const href = link.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+      try {
+        const dest = new URL(href, window.location.href);
+        if (dest.origin === window.location.origin && dest.href !== window.location.href) {
+          stopActiveStream(false);
+        }
+      } catch {
+        // Ignore malformed URLs
+      }
+    };
+
+    document.addEventListener('click', handleDocClick, true);
+    return () => {
+      document.removeEventListener('click', handleDocClick, true);
+      stopActiveStream(true);
+    };
+  }, []);
   const triedExtractorsRef = useRef(new Set());
   const triedChildIndicesRef = useRef(new Set());
   const pendingResumeTimeRef = useRef(null);
@@ -1441,15 +1494,18 @@ export default function Player({
               }}
               onProviderChange={(provider) => {
                 if (provider && (isHLSProvider(provider) || provider.type === 'hls')) {
+                  hlsProviderRef.current = provider;
                   provider.config = {
                     ...(provider.config || {}),
-                    maxBufferLength: 90,
-                    maxMaxBufferLength: 180,
+                    maxBufferLength: 45,
+                    maxMaxBufferLength: 90,
                     maxBufferSize: 120 * 1000 * 1000,
                     startFragPrefetch: true,
                     lowLatencyMode: false,
                     backBufferLength: 30,
                   };
+                } else {
+                  hlsProviderRef.current = null;
                 }
               }}
               onCanPlay={() => {
