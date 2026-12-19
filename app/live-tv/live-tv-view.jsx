@@ -45,6 +45,7 @@ export default function LiveTvView() {
 
   const [channels, setChannels] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [providersList, setProvidersList] = useState([]);
   const [events, setEvents] = useState([]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -151,6 +152,7 @@ export default function LiveTvView() {
         if (channelsResult.status === 'fulfilled' && channelsResult.value?.channels) {
           setChannels(channelsResult.value.channels || []);
           setCategories(channelsResult.value.categories || []);
+          setProvidersList(channelsResult.value.providers || []);
         } else {
           setStreamError('Unable to load live TV channels right now.');
         }
@@ -177,7 +179,8 @@ export default function LiveTvView() {
     setSource(null);
     setStreamLoading(true);
     const mirrorParam = selectedServer ? `&mirror=${encodeURIComponent(selectedServer)}` : '';
-    fetch(`/api/livetv/stream?channel=${encodeURIComponent(selected.id)}${mirrorParam}`)
+    const providerParam = selected.provider ? `&provider=${encodeURIComponent(selected.provider)}` : '';
+    fetch(`/api/livetv/stream?channel=${encodeURIComponent(selected.id)}${mirrorParam}${providerParam}`)
       .then(async (response) => {
         const text = await response.text();
         let data = null;
@@ -202,10 +205,7 @@ export default function LiveTvView() {
 
   const filteredChannels = useMemo(() => channels.filter((channel) => {
     const matchesCategory = category === 'all' || channel.category === category;
-    const matchesProvider =
-      provider === 'all' ||
-      (provider === 'fast' && channel.isNative) ||
-      (provider === 'dlhd' && !channel.isNative);
+    const matchesProvider = provider === 'all' || channel.provider === provider;
     const matchesQuery = !query || channel.name.toLowerCase().includes(query.toLowerCase());
     return matchesCategory && matchesProvider && matchesQuery;
   }), [channels, category, provider, query]);
@@ -219,7 +219,7 @@ export default function LiveTvView() {
         </Typography>
       </Box>
 
-      {/* Provider Switcher */}
+      {/* Dynamic Provider Switcher (synced from movies-scrapper /providers/live) */}
       <Box sx={{ display: 'flex', gap: 1, mb: 3, flexWrap: 'wrap' }}>
         <Chip
           icon={<Iconify icon="solar:tv-bold" width={16} />}
@@ -229,22 +229,26 @@ export default function LiveTvView() {
           onClick={() => setProvider('all')}
           sx={{ fontWeight: 700 }}
         />
-        <Chip
-          icon={<Iconify icon="solar:bolt-bold" width={16} />}
-          label="FAST & Open (No Ads • Native Player)"
-          color={provider === 'fast' ? 'success' : 'default'}
-          variant={provider === 'fast' ? 'filled' : 'outlined'}
-          onClick={() => setProvider('fast')}
-          sx={{ fontWeight: 700 }}
-        />
-        <Chip
-          icon={<Iconify icon="solar:transmission-bold" width={16} />}
-          label="DaddyLive (Sports/Cable)"
-          color={provider === 'dlhd' ? 'primary' : 'default'}
-          variant={provider === 'dlhd' ? 'filled' : 'outlined'}
-          onClick={() => setProvider('dlhd')}
-          sx={{ fontWeight: 700 }}
-        />
+        {providersList.map((p) => {
+          const active = provider === p.id;
+          const labelCount = typeof p.count === 'number' ? ` (${p.count})` : '';
+          return (
+            <Chip
+              key={p.id}
+              icon={
+                <Iconify
+                  icon={p.isNative ? 'solar:bolt-bold' : 'solar:transmission-bold'}
+                  width={16}
+                />
+              }
+              label={`${p.label || p.displayName || p.name}${labelCount}`}
+              color={active ? (p.isNative ? 'success' : 'primary') : 'default'}
+              variant={active ? 'filled' : 'outlined'}
+              onClick={() => setProvider(p.id)}
+              sx={{ fontWeight: 700 }}
+            />
+          );
+        })}
       </Box>
       {events.length > 0 && (
         <Box sx={{ mb: 4 }}>
