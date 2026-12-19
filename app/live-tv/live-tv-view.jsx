@@ -55,6 +55,8 @@ export default function LiveTvView() {
   const [loading, setLoading] = useState(true);
   const [streamLoading, setStreamLoading] = useState(false);
   const [source, setSource] = useState(null);
+  const [streamSources, setStreamSources] = useState(EMPTY_ARRAY);
+  const [activeStreamIndex, setActiveStreamIndex] = useState(0);
 
   const [selectedServer, setSelectedServer] = useState('');
 
@@ -125,7 +127,72 @@ export default function LiveTvView() {
     return channels.filter((ch) => ch.name.toLowerCase().includes(q) || (ch.country && ch.country.toLowerCase().includes(q)));
   }, [channels, modalChannelQuery]);
 
-  const playerDirectSources = useMemo(() => (source ? [source] : EMPTY_ARRAY), [source]);
+  const activeProviderMeta = useMemo(() => {
+    const pid = source?.provider || selected?.provider || 'live';
+    const matched = providersList.find((p) => p.id === pid);
+    const label =
+      source?.providerLabel ||
+      selected?.providerLabel ||
+      matched?.label ||
+      matched?.displayName ||
+      matched?.name ||
+      pid;
+    return { id: pid, label };
+  }, [
+    source?.provider,
+    source?.providerLabel,
+    selected?.provider,
+    selected?.providerLabel,
+    providersList,
+  ]);
+
+  const liveExtractorProviders = useMemo(() => {
+    if (!source) return EMPTY_ARRAY;
+    if (streamSources.length > 1) {
+      return streamSources.map((s, idx) => {
+        const streamName = s.label || s.quality || `Stream ${idx + 1}`;
+        return {
+          id: `${activeProviderMeta.id}::${idx}`,
+          label: `${activeProviderMeta.label} \u00b7 ${streamName}`,
+        };
+      });
+    }
+    return [{ id: activeProviderMeta.id, label: activeProviderMeta.label }];
+  }, [source, streamSources, activeProviderMeta]);
+
+  const activeLiveExtractorId = useMemo(() => {
+    if (!source) return null;
+    if (streamSources.length > 1) {
+      return `${activeProviderMeta.id}::${activeStreamIndex}`;
+    }
+    return activeProviderMeta.id;
+  }, [source, streamSources.length, activeProviderMeta.id, activeStreamIndex]);
+
+  const handleSelectLiveExtractor = useCallback(
+    async (extractorId) => {
+      if (!extractorId || streamSources.length <= 1) return false;
+      const parts = String(extractorId).split('::');
+      const idx = Number.parseInt(parts[1], 10);
+      if (Number.isInteger(idx) && idx >= 0 && idx < streamSources.length) {
+        setActiveStreamIndex(idx);
+        setSource(streamSources[idx]);
+        return true;
+      }
+      return false;
+    },
+    [streamSources]
+  );
+
+  const playerDirectSources = useMemo(() => {
+    if (!source) return EMPTY_ARRAY;
+    return {
+      success: true,
+      provider: activeProviderMeta.id,
+      providerLabel: activeProviderMeta.label,
+      sources: [source],
+      subtitles: EMPTY_ARRAY,
+    };
+  }, [source, activeProviderMeta]);
 
   useEffect(() => {
     Promise.allSettled([
@@ -177,6 +244,8 @@ export default function LiveTvView() {
     let active = true;
     setStreamError('');
     setSource(null);
+    setStreamSources(EMPTY_ARRAY);
+    setActiveStreamIndex(0);
     setStreamLoading(true);
     const mirrorParam = selectedServer ? `&mirror=${encodeURIComponent(selectedServer)}` : '';
     const providerParam = selected.provider ? `&provider=${encodeURIComponent(selected.provider)}` : '';
@@ -194,7 +263,10 @@ export default function LiveTvView() {
       .then(({ ok, data }) => {
         if (!ok || !data?.source?.url) throw new Error(data?.error || 'Stream unavailable');
         if (!active) return;
-        setSource(data.source);
+        const list = Array.isArray(data.sources) && data.sources.length > 0 ? data.sources : [data.source];
+        setStreamSources(list);
+        setActiveStreamIndex(0);
+        setSource(list[0]);
       })
       .catch((error) => active && setStreamError(error.message || 'Stream connection failed'))
       .finally(() => active && setStreamLoading(false));
@@ -542,7 +614,7 @@ export default function LiveTvView() {
                     noWrap
                     sx={{ color: 'text.secondary', fontSize: { xs: 10.5, sm: 11.5 }, maxWidth: { xs: 160, sm: 320 } }}
                   >
-                    {selected.country ? `${selected.country} \u2022 ` : ''}{selected.isNative ? 'Native 1080p Stream (No Ads)' : 'DLHD Stream'}
+                    {selected.country ? `${selected.country} \u2022 ` : ''}{selected.isNative ? `${activeProviderMeta.label} \u2022 Native Stream (No Ads)` : activeProviderMeta.label}
                   </Typography>
                 </Stack>
               </Stack>
@@ -726,9 +798,10 @@ export default function LiveTvView() {
                     directSources={playerDirectSources}
                     subtitles={EMPTY_ARRAY}
                     servers={EMPTY_ARRAY}
-                    extractorProviders={EMPTY_ARRAY}
+                    extractorProviders={liveExtractorProviders}
                     sourcesLoading={false}
-                    activeExtractorId="dlhd"
+                    activeExtractorId={activeLiveExtractorId}
+                    onSelectExtractor={handleSelectLiveExtractor}
                     allowEmbedMode={false}
                     onRetrySources={refreshSelectedStream}
                     aspectRatio="16/9"
