@@ -39,36 +39,29 @@ export function RatingPill({ rating, size = 'small', sx }) {
   const isHigh = rating >= 7;
   const isMedium = rating >= 5;
 
-  const bg = isHigh ? '#10B981' : isMedium ? '#F59E0B' : '#EF4444';
-  const glow = isHigh
-    ? 'rgba(16, 185, 129, 0.45)'
-    : isMedium
-    ? 'rgba(245, 158, 11, 0.45)'
-    : 'rgba(239, 68, 68, 0.45)';
+  const starColor = isHigh ? '#10B981' : isMedium ? '#F59E0B' : '#EF4444';
 
   return (
     <Box
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 0.35,
+        gap: 0.4,
         px: size === 'small' ? 0.85 : 1,
-        py: size === 'small' ? 0.25 : 0.4,
+        py: size === 'small' ? 0.3 : 0.4,
         borderRadius: 999,
         fontWeight: 800,
         fontSize: size === 'small' ? '0.72rem' : '0.8rem',
         lineHeight: 1,
         color: '#FFFFFF',
-        bgcolor: bg,
-        border: '1px solid rgba(255, 255, 255, 0.32)',
-        boxShadow: {
-          xs: '0 1px 4px rgba(0, 0, 0, 0.6)',
-          md: `0 2px 10px ${glow}, 0 1px 4px rgba(0, 0, 0, 0.6)`,
-        },
+        bgcolor: 'rgba(10, 12, 16, 0.78)',
+        backdropFilter: 'blur(6px)',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.45)',
         ...sx,
       }}
     >
-      <Iconify icon="solar:star-bold" width={size === 'small' ? 11 : 13} sx={{ color: '#FFFFFF' }} />
+      <Iconify icon="solar:star-bold" width={size === 'small' ? 11 : 13} sx={{ color: starColor }} />
       <Box component="span" sx={{ color: '#FFFFFF', fontWeight: 800 }}>
         {Number(rating).toFixed(1)}
       </Box>
@@ -123,7 +116,7 @@ export function PostItem({ post, index = 0 }) {
           height: 1,
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 2.5,
+          borderRadius: 2,
           overflow: 'hidden',
           position: 'relative',
           bgcolor: 'background.paper',
@@ -140,11 +133,11 @@ export function PostItem({ post, index = 0 }) {
           // Only trigger heavy hover transforms on real pointer/desktop devices:
           '@media (hover: hover) and (pointer: fine)': {
             '&:hover': {
-              transform: 'translateY(-6px)',
-              borderColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.35),
-              boxShadow: `0 18px 36px -12px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.32)}, 0 0 0 1px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.16)}`,
+              transform: 'translateY(-3px)',
+              borderColor: 'rgba(255, 255, 255, 0.22)',
+              boxShadow: '0 14px 28px -10px rgba(0, 0, 0, 0.72)',
             },
-            '&:hover .youplex-poster-img': { transform: 'scale(1.05)' },
+            '&:hover .youplex-poster-img': { transform: 'scale(1.035)' },
             '&:hover .youplex-poster-overlay': { opacity: 1 },
             '&:hover .youplex-card-fab': { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
             '&:hover .youplex-card-shine': { opacity: 1, left: '120%' },

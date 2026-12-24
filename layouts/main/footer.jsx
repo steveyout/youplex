@@ -19,10 +19,10 @@ import { varAlpha } from 'theme/styles';
 
 const LINKS = [
   {
-    headline: process.env.NEXT_PUBLIC_APP_NAME,
+    headline: process.env.NEXT_PUBLIC_APP_NAME || 'Youplex',
     children: [
-      { name: 'About us', href: paths.about },
-      { name: 'Contact us', href: paths.contact },
+      { name: 'Movies', href: paths.movies },
+      { name: 'TV Shows', href: paths.tv },
       { name: 'FAQs', href: paths.faqs },
       { name: 'Embed API', href: paths.embed },
     ],
@@ -42,14 +42,7 @@ const LINKS = [
       { name: 'Discord Server', href: paths.discord },
     ],
   },
-  {
-    headline: 'Legal',
-    children: [
-      { name: 'Terms and condition', href: '#' },
-      { name: 'Privacy policy', href: '#' },
-    ],
-  },
-  { headline: 'Contact', children: [{ name: 'support@youplex.site', href: '#' }] },
+  { headline: 'Contact', children: [{ name: 'support@youplex.site', href: 'mailto:support@youplex.site' }] },
 ];
 
 /// ----------------------------socials-----------------------------------
@@ -95,17 +88,6 @@ export function Footer({ layoutQuery, sx }) {
         ...sx,
       }}
     >
-      <Box
-        sx={{
-          height: 1,
-          mx: 2,
-          background: `linear-gradient(90deg, transparent, ${varAlpha(
-            theme.vars.palette.primary.mainChannel,
-            0.55
-          )}, transparent)`,
-        }}
-      />
-
       <Container
         sx={{
           pb: 5,
@@ -130,10 +112,11 @@ export function Footer({ layoutQuery, sx }) {
               sx={{
                 mx: 'auto',
                 maxWidth: 280,
+                color: 'text.secondary',
                 [theme.breakpoints.up(layoutQuery)]: { mx: 'unset' },
               }}
             >
-              {process.env.NEXT_PUBLIC_APP_NAME} Your number one movie/series/anime streaming site
+              Stream movies, series, anime, Asian dramas, and live TV in one place.
             </Typography>
 
             <Stack
@@ -164,15 +147,11 @@ export function Footer({ layoutQuery, sx }) {
                     border: '1px solid',
                     borderColor: varAlpha(theme.vars.palette.grey['500Channel'], 0.22),
                     transition:
-                      'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
+                      'transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease',
                     '&:hover': {
-                      transform: 'translateY(-4px)',
-                      borderColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.65),
-                      bgcolor: varAlpha(theme.vars.palette.primary.mainChannel, 0.16),
-                      boxShadow: `0 14px 28px -12px ${varAlpha(
-                        theme.vars.palette.primary.mainChannel,
-                        0.7
-                      )}`,
+                      transform: 'translateY(-2px)',
+                      borderColor: 'rgba(255, 255, 255, 0.24)',
+                      bgcolor: 'rgba(255, 255, 255, 0.08)',
                     },
                   }}
                 >
@@ -206,10 +185,11 @@ export function Footer({ layoutQuery, sx }) {
 
                   {list.children.map((link) => {
                     const isExternal = link.href.startsWith('http');
+                    const isMailto = link.href.startsWith('mailto:');
                     return (
                       <Link
                         key={link.name}
-                        component={isExternal ? 'a' : RouterLink}
+                        component={isExternal || isMailto ? 'a' : RouterLink}
                         href={link.href}
                         target={isExternal ? '_blank' : undefined}
                         rel={isExternal ? 'noopener noreferrer' : undefined}
@@ -230,8 +210,8 @@ export function Footer({ layoutQuery, sx }) {
           </Grid>
         </Grid>
 
-        <Typography variant="body2" sx={{ mt: 10 }}>
-          © All rights reserved.
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 10 }}>
+          © {new Date().getFullYear()} {process.env.NEXT_PUBLIC_APP_NAME || 'Youplex'}. All rights reserved.
         </Typography>
       </Container>
     </Box>
@@ -274,10 +254,12 @@ export function HomeFooter({ sx }) {
             Download Android App (APK)
           </Button>
         </Stack>
-        <Box sx={{ mt: 1, typography: 'caption' }}>
-          © All rights reserved.
-          <br /> made by
-          <Link href={process.env.NEXT_PUBLIC_SERVER_URL}> {process.env.NEXT_PUBLIC_APP_NAME} </Link>
+        <Box sx={{ mt: 1, typography: 'caption', color: 'text.secondary' }}>
+          © {new Date().getFullYear()}{' '}
+          <Link href={process.env.NEXT_PUBLIC_SERVER_URL || '/'} color="inherit">
+            {process.env.NEXT_PUBLIC_APP_NAME || 'Youplex'}
+          </Link>
+          . All rights reserved.
         </Box>
       </Container>
     </Box>

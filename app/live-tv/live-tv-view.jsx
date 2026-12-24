@@ -336,11 +336,17 @@ export default function LiveTvView() {
                     color: 'inherit',
                     borderRadius: 2,
                     border: '1px solid rgba(255, 255, 255, 0.08)',
-                    bgcolor: 'background.paper',
-                    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                    '&:hover': event.channels[0]
-                      ? { transform: 'translateY(-3px)', boxShadow: 8 }
-                      : {},
+                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    transition: 'transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease',
+                    '@media (hover: hover) and (pointer: fine)': {
+                      '&:hover': event.channels[0]
+                        ? {
+                            transform: 'translateY(-2px)',
+                            bgcolor: 'rgba(255, 255, 255, 0.06)',
+                            borderColor: 'rgba(255, 255, 255, 0.22)',
+                          }
+                        : {},
+                    },
                   }}
                 >
                   <CardActionArea
@@ -397,9 +403,16 @@ export default function LiveTvView() {
                   textAlign: 'left',
                   color: 'inherit',
                   borderRadius: 2,
+                  bgcolor: 'rgba(255, 255, 255, 0.03)',
                   border: '1px solid rgba(255, 255, 255, 0.08)',
-                  transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                  '&:hover': { transform: 'translateY(-3px)', boxShadow: 8 },
+                  transition: 'transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease',
+                  '@media (hover: hover) and (pointer: fine)': {
+                    '&:hover': {
+                      transform: 'translateY(-2px)',
+                      bgcolor: 'rgba(255, 255, 255, 0.06)',
+                      borderColor: 'rgba(255, 255, 255, 0.22)',
+                    },
+                  },
                 }}
               >
                 <CardActionArea
@@ -422,12 +435,15 @@ export default function LiveTvView() {
                       </Typography>
                     )}
                     {channel.isNative && (
-                      <Chip
-                        size="small"
-                        label="0 Ads"
-                        color="success"
-                        variant="filled"
-                        sx={{ height: 18, fontSize: 9.5, fontWeight: 800, px: 0.2 }}
+                      <Box
+                        sx={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: '50%',
+                          bgcolor: '#EF4444',
+                          opacity: 0.85,
+                          flexShrink: 0,
+                        }}
                       />
                     )}
                   </Box>
@@ -605,7 +621,6 @@ export default function LiveTvView() {
                         fontSize: { xs: 9, sm: 9.5 },
                         fontWeight: 800,
                         px: 0.4,
-                        boxShadow: '0 0 10px rgba(255, 48, 48, 0.5)',
                       }}
                     />
                   </Stack>
@@ -614,7 +629,7 @@ export default function LiveTvView() {
                     noWrap
                     sx={{ color: 'text.secondary', fontSize: { xs: 10.5, sm: 11.5 }, maxWidth: { xs: 160, sm: 320 } }}
                   >
-                    {selected.country ? `${selected.country} \u2022 ` : ''}{selected.isNative ? `${activeProviderMeta.label} \u2022 Native Stream (No Ads)` : activeProviderMeta.label}
+                    {selected.country ? `${selected.country} \u2022 ` : ''}{activeProviderMeta.label}
                   </Typography>
                 </Stack>
               </Stack>
@@ -1034,7 +1049,7 @@ function LiveTvLoading({ channel }) {
         height: { xs: 'auto', sm: '100%' },
         aspectRatio: '16/9',
         maxWidth: { sm: 'calc((100vh - 140px) * 16 / 9)' },
-        bgcolor: '#05070a',
+        bgcolor: '#07090d',
         borderRadius: 0,
         position: 'relative',
         overflow: 'hidden',
@@ -1043,113 +1058,43 @@ function LiveTvLoading({ channel }) {
         alignItems: 'center',
         justifyContent: 'center',
         border: `1px solid ${alpha('#ffffff', 0.08)}`,
-        background: 'radial-gradient(circle at 50% 45%, rgba(255, 48, 48, 0.14) 0%, rgba(5, 7, 10, 0.98) 72%)',
       }}
     >
-      {/* Animated Pulse Radar Ring */}
       <Box
         sx={{
-          position: 'relative',
+          width: 56,
+          height: 56,
+          borderRadius: 2,
+          bgcolor: 'rgba(255, 255, 255, 0.05)',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          mb: 3,
+          mb: 2,
         }}
       >
-        <Box
-          sx={{
-            position: 'absolute',
-            width: 96,
-            height: 96,
-            borderRadius: '50%',
-            border: '2px solid rgba(255, 48, 48, 0.4)',
-            animation: 'livetv-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite',
-            '@keyframes livetv-ping': {
-              '0%': { transform: 'scale(0.8)', opacity: 0.9 },
-              '100%': { transform: 'scale(1.6)', opacity: 0 },
-            },
-          }}
-        />
-        <Box
-          sx={{
-            width: 72,
-            height: 72,
-            borderRadius: '50%',
-            bgcolor: 'rgba(255, 48, 48, 0.16)',
-            border: '2px solid rgba(255, 48, 48, 0.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'primary.light',
-            boxShadow: '0 0 30px rgba(255, 48, 48, 0.45)',
-          }}
-        >
-          <Typography variant="h3" sx={{ fontWeight: 800, color: '#FF7A7A' }}>
-            {channel?.firstLetter || channel?.name?.[0] || 'TV'}
-          </Typography>
-        </Box>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: 'common.white' }}>
+          {channel?.firstLetter || channel?.name?.[0] || 'TV'}
+        </Typography>
       </Box>
 
-      {/* Connection Text & Status */}
-      <Stack spacing={1} alignItems="center" sx={{ textAlign: 'center', px: 2, zIndex: 1 }}>
-        <Box
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 0.85,
-            bgcolor: alpha('#FF3030', 0.16),
-            border: `1px solid ${alpha('#FF3030', 0.45)}`,
-            borderRadius: 2,
-            px: 1.5,
-            py: 0.5,
-            boxShadow: '0 0 16px rgba(255, 48, 48, 0.25)',
-          }}
-        >
-          <Box
-            sx={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              bgcolor: '#FF3030',
-              boxShadow: '0 0 10px #FF3030',
-              animation: 'livetv-blink 1.2s infinite',
-              '@keyframes livetv-blink': {
-                '0%, 100%': { opacity: 1 },
-                '50%': { opacity: 0.3 },
-              },
-            }}
-          />
-          <Typography
-            variant="caption"
-            sx={{
-              color: 'common.white',
-              fontWeight: 800,
-              fontSize: 11,
-              letterSpacing: 0.75,
-            }}
-          >
-            CONNECTING LIVE FEED
-          </Typography>
-        </Box>
-        <Typography variant="h6" sx={{ color: 'common.white', fontWeight: 700 }}>
+      <Stack spacing={0.5} alignItems="center" sx={{ textAlign: 'center', px: 2 }}>
+        <Typography variant="subtitle1" sx={{ color: 'common.white', fontWeight: 700 }}>
           {channel?.name || 'Tuning channel...'}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 360, fontSize: 13 }}>
-          Securing encrypted high-speed HLS broadcast...
+        <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
+          Connecting to live stream...
         </Typography>
 
-        {/* Shimmering Progress Bar */}
-        <Box sx={{ width: { xs: 200, sm: 240 }, mt: 1.5 }}>
+        <Box sx={{ width: 180, pt: 1.5 }}>
           <LinearProgress
-            color="error"
             sx={{
-              height: 4,
-              borderRadius: 2,
-              bgcolor: alpha('#FF3030', 0.16),
+              height: 2,
+              borderRadius: 1,
+              bgcolor: 'rgba(255, 255, 255, 0.1)',
               '& .MuiLinearProgress-bar': {
-                borderRadius: 2,
-                bgcolor: '#FF3030',
-                backgroundImage: 'linear-gradient(90deg, #FF3030 0%, #FF7A7A 50%, #FF3030 100%)',
+                borderRadius: 1,
+                bgcolor: 'primary.main',
               },
             }}
           />

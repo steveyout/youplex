@@ -36,15 +36,17 @@ export function AsiaCard({ item }) {
         borderRadius: 2,
         overflow: 'hidden',
         bgcolor: 'background.paper',
-        border: `1px solid ${theme.palette.divider}`,
+        border: '1px solid rgba(255, 255, 255, 0.08)',
         transition:
           'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease',
-        '&:hover': {
-          transform: 'translateY(-4px)',
-          borderColor: 'primary.main',
-          boxShadow: `0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px ${theme.palette.primary.main}`,
-          '& .asia-play-overlay': { opacity: 1 },
-          '& .asia-cover-img': { transform: 'scale(1.05)' },
+        '@media (hover: hover) and (pointer: fine)': {
+          '&:hover': {
+            transform: 'translateY(-3px)',
+            borderColor: 'rgba(255, 255, 255, 0.22)',
+            boxShadow: '0 14px 28px -10px rgba(0, 0, 0, 0.72)',
+            '& .asia-play-overlay': { opacity: 1 },
+            '& .asia-cover-img': { transform: 'scale(1.035)' },
+          },
         },
       }}
     >
