@@ -88,7 +88,13 @@ export function PostItem({ post, index = 0 }) {
     ? post.currentTime / post.duration
     : null;
 
-  const linkTo = post.isResume
+  const isAnime = type === 'anime' || post.media_type === 'anime' || String(id).startsWith('anilist-');
+  const cleanAnimeId = String(id).replace(/^anilist-/, '');
+  const linkTo = isAnime
+    ? post.isResume || post.episode
+      ? `${paths.animeDetails(cleanAnimeId)}?ep=${post.episode || 1}${post.audio ? `&audio=${post.audio}` : ''}`
+      : paths.animeDetails(cleanAnimeId)
+    : post.isResume
     ? paths.watch.play(type, id, displayTitle, post.season || 1, post.episode || 1)
     : paths.watch.details(type, id, displayTitle);
 
@@ -363,7 +369,13 @@ export function PostItemLatest({ post, index = 0 }) {
   const displayDate = release_date || first_air_date;
   const type = media_type || post.type || (release_date ? 'movie' : 'tv');
 
-  const linkTo = post.isResume
+  const isAnime = type === 'anime' || post.media_type === 'anime' || String(id).startsWith('anilist-');
+  const cleanAnimeId = String(id).replace(/^anilist-/, '');
+  const linkTo = isAnime
+    ? post.isResume || post.episode
+      ? `${paths.animeDetails(cleanAnimeId)}?ep=${post.episode || 1}${post.audio ? `&audio=${post.audio}` : ''}`
+      : paths.animeDetails(cleanAnimeId)
+    : post.isResume
     ? paths.watch.play(type, id, displayTitle, post.season || 1, post.episode || 1)
     : paths.watch.details(type, id, displayTitle);
 

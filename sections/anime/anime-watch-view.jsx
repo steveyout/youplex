@@ -7,6 +7,8 @@ import { Iconify } from '@/components/iconify';
 import Player from '@/components/player/player';
 import { RouterLink } from '@/routes/components';
 import { RatingPill } from '@/sections/movies/post-item';
+import { toast } from '@/components/snackbar';
+import { useBookmarks } from '@/hooks/use-bookmarks';
 import { SocialShare } from '@/components/share/social-share';
 import { SliderRow } from '@/components/slider-row/slider-row';
 import { useMemo, useState, useEffect, useCallback } from 'react';
@@ -55,6 +57,11 @@ function buildBackupAnimeMirrors(malId, episode, audio) {
 
 export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub' }) {
   const theme = useTheme();
+  const { bookmarks, isLoaded: bookmarksLoaded, toggleBookmark } = useBookmarks();
+  const savedInWatchlist =
+    bookmarksLoaded &&
+    Boolean(anime?.id) &&
+    bookmarks.some((b) => String(b.id) === String(anime.id) && (b.type || 'movie') === 'anime');
 
   const totalEpisodes = Math.max(1, anime?.availableEpisodes || anime?.episodes || 1);
   const clampedInitialEp = Math.min(totalEpisodes, Math.max(1, Number(initialEpisode) || 1));
@@ -766,14 +773,43 @@ export function AnimeWatchView({ anime, initialEpisode = 1, initialAudio = 'sub'
                 </Stack>
               )}
 
-              <Box sx={{ pt: 1 }}>
+              <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" sx={{ pt: 1 }}>
+                <Button
+                  size="small"
+                  variant={savedInWatchlist ? 'contained' : 'outlined'}
+                  color={savedInWatchlist ? 'primary' : 'inherit'}
+                  startIcon={
+                    <Iconify
+                      icon={savedInWatchlist ? 'solar:bookmark-bold' : 'solar:bookmark-linear'}
+                      width={18}
+                    />
+                  }
+                  onClick={() => {
+                    const numericRating = Number(anime.rating) || 0;
+                    const normalizedRating = numericRating > 10 ? numericRating / 10 : numericRating;
+                    const added = toggleBookmark({
+                      id: anime.id,
+                      type: 'anime',
+                      title: anime.title,
+                      poster: anime.coverImage,
+                      backdrop: anime.bannerImage,
+                      vote_average: normalizedRating,
+                      release_date: anime.seasonYear ? String(anime.seasonYear) : null,
+                      overview: anime.description || '',
+                    });
+                    toast.success(added ? 'Added to Watchlist' : 'Removed from Watchlist');
+                  }}
+                  sx={{ borderRadius: 1.5, fontWeight: 700 }}
+                >
+                  {savedInWatchlist ? 'In Watchlist' : 'Add to Watchlist'}
+                </Button>
                 <SocialShare
                   variant="bar"
                   title={`${anime.title} — Episode ${currentEpisode} (${audioMode.toUpperCase()})`}
                   subtitle={`Watch ${anime.title} Episode ${currentEpisode} free on Youplex`}
                   url={shareUrl}
                 />
-              </Box>
+              </Stack>
             </Stack>
           </Stack>
         </Box>

@@ -32,6 +32,7 @@ const Player = dynamic(() => import('@/components/player/player'), {
 
 const categoryNames = { all: 'All channels' };
 const EMPTY_ARRAY = Object.freeze([]);
+const FAVORITES_KEY = 'youplex_livetv_favorites';
 
 export default function LiveTvView() {
   const theme = useTheme();
@@ -50,6 +51,39 @@ export default function LiveTvView() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [provider, setProvider] = useState('all');
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(FAVORITES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setFavoriteIds(parsed.map(String));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleFavorite = useCallback((channelId, event) => {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    const idStr = String(channelId || '');
+    if (!idStr) return;
+    setFavoriteIds((prev) => {
+      const exists = prev.includes(idStr);
+      const next = exists ? prev.filter((id) => id !== idStr) : [idStr, ...prev];
+      try {
+        window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [selected, setSelected] = useState(null);
   const [streamError, setStreamError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -275,12 +309,18 @@ export default function LiveTvView() {
     };
   }, [selected, selectedServer]);
 
+  const favoriteCount = useMemo(
+    () => channels.filter((ch) => favoriteIds.includes(String(ch.id))).length,
+    [channels, favoriteIds]
+  );
+
   const filteredChannels = useMemo(() => channels.filter((channel) => {
     const matchesCategory = category === 'all' || channel.category === category;
     const matchesProvider = provider === 'all' || channel.provider === provider;
+    const matchesFavorite = !onlyFavorites || favoriteIds.includes(String(channel.id));
     const matchesQuery = !query || channel.name.toLowerCase().includes(query.toLowerCase());
-    return matchesCategory && matchesProvider && matchesQuery;
-  }), [channels, category, provider, query]);
+    return matchesCategory && matchesProvider && matchesFavorite && matchesQuery;
+  }), [channels, category, provider, onlyFavorites, favoriteIds, query]);
 
   return (
     <Container maxWidth="xl" sx={{ py: { xs: 3, md: 6 }, pb: 12 }}>
@@ -296,13 +336,26 @@ export default function LiveTvView() {
         <Chip
           icon={<Iconify icon="solar:tv-bold" width={16} />}
           label={`All Channels (${channels.length})`}
-          color={provider === 'all' ? 'primary' : 'default'}
-          variant={provider === 'all' ? 'filled' : 'outlined'}
-          onClick={() => setProvider('all')}
+          color={!onlyFavorites && provider === 'all' ? 'primary' : 'default'}
+          variant={!onlyFavorites && provider === 'all' ? 'filled' : 'outlined'}
+          onClick={() => {
+            setOnlyFavorites(false);
+            setProvider('all');
+          }}
           sx={{ fontWeight: 700 }}
         />
+        {favoriteIds.length > 0 && (
+          <Chip
+            icon={<Iconify icon="solar:star-bold" width={16} sx={{ color: onlyFavorites ? 'inherit' : '#F59E0B' }} />}
+            label={`\u2605 Favorites (${favoriteCount})`}
+            color={onlyFavorites ? 'warning' : 'default'}
+            variant={onlyFavorites ? 'filled' : 'outlined'}
+            onClick={() => setOnlyFavorites((prev) => !prev)}
+            sx={{ fontWeight: 700 }}
+          />
+        )}
         {providersList.map((p) => {
-          const active = provider === p.id;
+          const active = !onlyFavorites && provider === p.id;
           const labelCount = typeof p.count === 'number' ? ` (${p.count})` : '';
           return (
             <Chip
@@ -316,7 +369,10 @@ export default function LiveTvView() {
               label={`${p.label || p.displayName || p.name}${labelCount}`}
               color={active ? (p.isNative ? 'success' : 'primary') : 'default'}
               variant={active ? 'filled' : 'outlined'}
-              onClick={() => setProvider(p.id)}
+              onClick={() => {
+                setOnlyFavorites(false);
+                setProvider(p.id);
+              }}
               sx={{ fontWeight: 700 }}
             />
           );
@@ -335,15 +391,15 @@ export default function LiveTvView() {
                     textAlign: 'left',
                     color: 'inherit',
                     borderRadius: 2,
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    bgcolor: 'rgba(255, 255, 255, 0.03)',
+                    bgcolor: 'background.paper',
+                    border: (t) => `1px solid ${alpha(t.palette.grey[500], 0.16)}`,
                     transition: 'transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease',
                     '@media (hover: hover) and (pointer: fine)': {
                       '&:hover': event.channels[0]
                         ? {
                             transform: 'translateY(-2px)',
-                            bgcolor: 'rgba(255, 255, 255, 0.06)',
-                            borderColor: 'rgba(255, 255, 255, 0.22)',
+                            bgcolor: 'action.hover',
+                            borderColor: (t) => alpha(t.palette.grey[500], 0.38),
                           }
                         : {},
                     },
@@ -393,70 +449,93 @@ export default function LiveTvView() {
         <LiveTvError message={streamError} onRetry={() => window.location.reload()} />
       ) : (
         <Grid container spacing={2}>
-          {filteredChannels.map((channel) => (
-            <Grid item xs={6} sm={4} md={3} lg={2} key={channel.id}>
-              <Card
-                sx={{
-                  width: 1,
-                  minHeight: 116,
-                  height: '100%',
-                  textAlign: 'left',
-                  color: 'inherit',
-                  borderRadius: 2,
-                  bgcolor: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  transition: 'transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease',
-                  '@media (hover: hover) and (pointer: fine)': {
-                    '&:hover': {
-                      transform: 'translateY(-2px)',
-                      bgcolor: 'rgba(255, 255, 255, 0.06)',
-                      borderColor: 'rgba(255, 255, 255, 0.22)',
+          {filteredChannels.map((channel) => {
+            const isFav = favoriteIds.includes(String(channel.id));
+            return (
+              <Grid item xs={6} sm={4} md={3} lg={2} key={channel.id}>
+                <Card
+                  sx={{
+                    width: 1,
+                    minHeight: 116,
+                    height: '100%',
+                    position: 'relative',
+                    textAlign: 'left',
+                    color: 'inherit',
+                    borderRadius: 2,
+                    bgcolor: 'background.paper',
+                    border: (t) => `1px solid ${alpha(t.palette.grey[500], 0.16)}`,
+                    transition: 'transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease',
+                    '@media (hover: hover) and (pointer: fine)': {
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        bgcolor: 'action.hover',
+                        borderColor: (t) => alpha(t.palette.grey[500], 0.38),
+                      },
                     },
-                  },
-                }}
-              >
-                <CardActionArea
-                  onClick={() => setSelected(channel)}
-                  sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between' }}
+                  }}
                 >
-                  <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, minHeight: 32 }}>
-                    {channel.logo ? (
-                      <Box
-                        component="img"
-                        src={channel.logo}
-                        alt={channel.name}
-                        loading="lazy"
-                        sx={{ maxHeight: 32, maxWidth: 90, objectFit: 'contain' }}
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      />
-                    ) : (
-                      <Typography variant="h5" sx={{ color: 'primary.main', fontWeight: 800 }}>
-                        {channel.firstLetter || channel.name[0]}
+                  <IconButton
+                    size="small"
+                    aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                    onClick={(e) => toggleFavorite(channel.id, e)}
+                    sx={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                      p: 0.5,
+                      color: isFav ? '#F59E0B' : 'text.disabled',
+                      '&:hover': { color: '#F59E0B', bgcolor: alpha('#F59E0B', 0.12) },
+                    }}
+                  >
+                    <Iconify icon={isFav ? 'solar:star-bold' : 'solar:star-linear'} width={16} />
+                  </IconButton>
+
+                  <CardActionArea
+                    onClick={() => setSelected(channel)}
+                    sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between' }}
+                  >
+                    <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, minHeight: 32, pr: 3.5 }}>
+                      {channel.logo ? (
+                        <Box
+                          component="img"
+                          src={channel.logo}
+                          alt={channel.name}
+                          loading="lazy"
+                          sx={{ maxHeight: 32, maxWidth: 90, objectFit: 'contain' }}
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      ) : (
+                        <Typography variant="h5" sx={{ color: 'primary.main', fontWeight: 800 }}>
+                          {channel.firstLetter || channel.name[0]}
+                        </Typography>
+                      )}
+                    </Box>
+                    <Box sx={{ width: '100%' }}>
+                      <Stack direction="row" alignItems="center" spacing={0.75}>
+                        {channel.isNative && (
+                          <Box
+                            sx={{
+                              width: 6,
+                              height: 6,
+                              borderRadius: '50%',
+                              bgcolor: '#EF4444',
+                              opacity: 0.85,
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>{channel.name}</Typography>
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary" noWrap display="block">
+                        {channel.group || channel.country || 'Live'}
                       </Typography>
-                    )}
-                    {channel.isNative && (
-                      <Box
-                        sx={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: '50%',
-                          bgcolor: '#EF4444',
-                          opacity: 0.85,
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                  </Box>
-                  <Box sx={{ width: '100%' }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }} noWrap>{channel.name}</Typography>
-                    <Typography variant="caption" color="text.secondary" noWrap display="block">
-                      {channel.group || channel.country || 'Live'}
-                    </Typography>
-                  </Box>
-                </CardActionArea>
-              </Card>
-            </Grid>
-          ))}
+                    </Box>
+                  </CardActionArea>
+                </Card>
+              </Grid>
+            );
+          })}
         </Grid>
       )}
 
@@ -636,6 +715,24 @@ export default function LiveTvView() {
 
               {/* Right Navigation & Switcher Controls */}
               <Stack direction="row" alignItems="center" spacing={{ xs: 0.5, sm: 1 }}>
+                <IconButton
+                  onClick={(e) => toggleFavorite(selected.id, e)}
+                  size="small"
+                  title={favoriteIds.includes(String(selected.id)) ? 'Remove from favorites' : 'Add to favorites'}
+                  sx={{
+                    color: favoriteIds.includes(String(selected.id)) ? '#F59E0B' : 'common.white',
+                    bgcolor: alpha('#ffffff', 0.06),
+                    p: { xs: 0.6, sm: 0.75 },
+                    borderRadius: 1.5,
+                    '&:hover': { bgcolor: alpha('#ffffff', 0.16), color: '#F59E0B' },
+                  }}
+                >
+                  <Iconify
+                    icon={favoriteIds.includes(String(selected.id)) ? 'solar:star-bold' : 'solar:star-linear'}
+                    width={16}
+                  />
+                </IconButton>
+
                 {/* Channel Surfing buttons: Previous / Next Channel */}
                 {channels.length > 1 && (
                   <Stack direction="row" spacing={0.5} alignItems="center">

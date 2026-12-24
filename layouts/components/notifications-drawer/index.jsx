@@ -1,7 +1,7 @@
 'use client';
 
 import { m } from 'framer-motion';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 
 import Tab from '@mui/material/Tab';
 import Box from '@mui/material/Box';
@@ -25,6 +25,8 @@ import { NotificationItem } from './notification-item';
 
 // ----------------------------------------------------------------------
 
+const READ_STORAGE_KEY = 'youplex_read_notifications_v1';
+
 export function NotificationsDrawer({ data = [], sx, ...other }) {
   const drawer = useBoolean();
 
@@ -37,6 +39,21 @@ export function NotificationsDrawer({ data = [], sx, ...other }) {
   const [notifications, setNotifications] = useState(
     data && data.length > 0 ? data : _notifications
   );
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(READ_STORAGE_KEY);
+      if (!raw) return;
+      const readIds = JSON.parse(raw);
+      if (!Array.isArray(readIds) || readIds.length === 0) return;
+      const readSet = new Set(readIds.map(String));
+      setNotifications((prev) =>
+        prev.map((item) => (readSet.has(String(item.id)) ? { ...item, isUnRead: false } : item))
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const totalUnRead = useMemo(
     () => notifications.filter((item) => item.isUnRead === true).length,
@@ -68,9 +85,16 @@ export function NotificationsDrawer({ data = [], sx, ...other }) {
   }, [currentTab, notifications]);
 
   const handleMarkAllAsRead = () => {
-    setNotifications((prev) =>
-      prev.map((notification) => ({ ...notification, isUnRead: false }))
-    );
+    setNotifications((prev) => {
+      const updated = prev.map((notification) => ({ ...notification, isUnRead: false }));
+      try {
+        const readIds = updated.map((item) => item.id);
+        window.localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(readIds));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
   };
 
   const renderHead = (

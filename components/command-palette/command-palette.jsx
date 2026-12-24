@@ -16,11 +16,14 @@ import InputBase from '@mui/material/InputBase';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
+const RECENT_SEARCHES_KEY = 'youplex_recent_searches_v1';
+
 const QUICK_LINKS = [
   { label: 'Trending Movies', path: '/movies', icon: 'solar:clapperboard-play-bold-duotone' },
   { label: 'Top TV Shows', path: '/tv', icon: 'solar:tv-bold-duotone' },
   { label: 'Browse Anime', path: '/anime', icon: 'solar:star-shine-bold-duotone' },
   { label: 'Asian Dramas', path: '/asia', icon: 'solar:globus-bold-duotone' },
+  { label: 'Live TV', path: '/live-tv', icon: 'solar:play-stream-bold-duotone' },
   { label: 'Bookmarks', path: '/bookmarks', icon: 'solar:bookmark-bold-duotone' },
   { label: 'Watch History', path: '/history', icon: 'solar:history-bold-duotone' },
 ];
@@ -42,7 +45,43 @@ export function CommandPalette() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [recentSearches, setRecentSearches] = useState([]);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setRecentSearches(parsed.slice(0, 5));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const saveRecentSearch = useCallback((term) => {
+    const clean = String(term || '').trim();
+    if (clean.length < 2) return;
+    setRecentSearches((prev) => {
+      const next = [clean, ...prev.filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+      try {
+        window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const clearRecentSearches = useCallback(() => {
+    setRecentSearches([]);
+    try {
+      window.localStorage.removeItem(RECENT_SEARCHES_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -130,6 +169,9 @@ export function CommandPalette() {
         router.push(item.path);
         return;
       }
+      if (query.trim().length >= 2) {
+        saveRecentSearch(query.trim());
+      }
       if (item.media_type === 'anime') {
         router.push(paths.animeDetails(item.id));
         return;
@@ -139,7 +181,7 @@ export function CommandPalette() {
       const slug = slugifyTitle(title);
       router.push(`/watch/${mediaType}/${slug}?id=${item.id}`);
     },
-    [router]
+    [router, query, saveRecentSearch]
   );
 
   const items = query.trim().length >= 2 ? results : QUICK_LINKS;
@@ -156,6 +198,7 @@ export function CommandPalette() {
       if (items[activeIndex]) {
         navigateToItem(items[activeIndex]);
       } else if (query.trim()) {
+        saveRecentSearch(query.trim());
         setOpen(false);
         router.push(`/search?q=${encodeURIComponent(query.trim())}`);
       }
@@ -213,6 +256,44 @@ export function CommandPalette() {
       </Stack>
 
       <Box sx={{ maxHeight: 380, overflowY: 'auto', p: 1 }}>
+        {query.trim().length < 2 && recentSearches.length > 0 && (
+          <Box sx={{ px: 1.5, pt: 0.5, pb: 1.25 }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.75 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                Recent Searches
+              </Typography>
+              <Typography
+                component="button"
+                type="button"
+                variant="caption"
+                onClick={clearRecentSearches}
+                sx={{
+                  border: 0,
+                  p: 0,
+                  bgcolor: 'transparent',
+                  color: 'text.disabled',
+                  cursor: 'pointer',
+                  '&:hover': { color: 'text.primary' },
+                }}
+              >
+                Clear
+              </Typography>
+            </Stack>
+            <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+              {recentSearches.map((term) => (
+                <Chip
+                  key={term}
+                  size="small"
+                  label={term}
+                  variant="outlined"
+                  onClick={() => setQuery(term)}
+                  sx={{ borderRadius: 1.5, fontSize: 12 }}
+                />
+              ))}
+            </Stack>
+          </Box>
+        )}
+
         {items.length === 0 && query.trim().length >= 2 && !loading && (
           <Typography variant="body2" color="text.secondary" sx={{ p: 2, textAlign: 'center' }}>
             No titles found for &ldquo;{query.trim()}&rdquo; — press Enter for full search.

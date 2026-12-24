@@ -11,7 +11,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Skeleton from '@mui/material/Skeleton';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 
 // ----------------------------------------------------------------------
@@ -36,14 +36,17 @@ export function AsiaCard({ item }) {
         borderRadius: 2,
         overflow: 'hidden',
         bgcolor: 'background.paper',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        border: `1px solid ${alpha(theme.palette.grey[500], 0.16)}`,
         transition:
           'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease',
         '@media (hover: hover) and (pointer: fine)': {
           '&:hover': {
             transform: 'translateY(-3px)',
-            borderColor: 'rgba(255, 255, 255, 0.22)',
-            boxShadow: '0 14px 28px -10px rgba(0, 0, 0, 0.72)',
+            borderColor: alpha(theme.palette.grey[500], 0.38),
+            boxShadow:
+              theme.palette.mode === 'dark'
+                ? '0 14px 28px -10px rgba(0, 0, 0, 0.72)'
+                : '0 12px 24px -10px rgba(15, 23, 42, 0.22)',
             '& .asia-play-overlay': { opacity: 1 },
             '& .asia-cover-img': { transform: 'scale(1.035)' },
           },

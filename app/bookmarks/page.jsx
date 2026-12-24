@@ -27,6 +27,9 @@ import { useBookmarks } from '@/hooks/use-bookmarks';
 
 // ----------------------------------------------------------------------
 
+const isAnimeItem = (item) =>
+  (item?.type || item?.media_type) === 'anime' || String(item?.id || '').startsWith('anilist-');
+
 export default function BookmarksPage() {
   const theme = useTheme();
   const { bookmarks, isLoaded, removeBookmark, clearBookmarks } = useBookmarks();
@@ -35,28 +38,35 @@ export default function BookmarksPage() {
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
   const filteredItems = useMemo(() => {
+    if (activeTab === 'anime') {
+      return bookmarks.filter((item) => isAnimeItem(item));
+    }
     if (activeTab === 'movies') {
-      return bookmarks.filter((item) => (item.type || item.media_type) !== 'tv');
+      return bookmarks.filter((item) => !isAnimeItem(item) && (item.type || item.media_type) !== 'tv');
     }
     if (activeTab === 'tv') {
-      return bookmarks.filter((item) => (item.type || item.media_type) === 'tv');
+      return bookmarks.filter((item) => !isAnimeItem(item) && (item.type || item.media_type) === 'tv');
     }
     return bookmarks;
   }, [bookmarks, activeTab]);
 
   const moviesCount = useMemo(
-    () => bookmarks.filter((i) => (i.type || i.media_type) !== 'tv').length,
+    () => bookmarks.filter((i) => !isAnimeItem(i) && (i.type || i.media_type) !== 'tv').length,
     [bookmarks]
   );
   const tvCount = useMemo(
-    () => bookmarks.filter((i) => (i.type || i.media_type) === 'tv').length,
+    () => bookmarks.filter((i) => !isAnimeItem(i) && (i.type || i.media_type) === 'tv').length,
+    [bookmarks]
+  );
+  const animeCount = useMemo(
+    () => bookmarks.filter((i) => isAnimeItem(i)).length,
     [bookmarks]
   );
 
   const handleRemove = (e, item) => {
     e.preventDefault();
     e.stopPropagation();
-    removeBookmark(item.id, item.type);
+    removeBookmark(item.id, isAnimeItem(item) ? 'anime' : item.type);
     toast.info('Removed from Watchlist');
   };
 
@@ -173,6 +183,7 @@ export default function BookmarksPage() {
               <Tab label={`All (${bookmarks.length})`} value="all" />
               <Tab label={`Movies (${moviesCount})`} value="movies" />
               <Tab label={`TV Shows (${tvCount})`} value="tv" />
+              <Tab label={`Anime (${animeCount})`} value="anime" />
             </Tabs>
           </Box>
         )}
@@ -236,7 +247,7 @@ export default function BookmarksPage() {
         ) : filteredItems.length === 0 ? (
           <Stack alignItems="center" spacing={2} sx={{ py: 8 }}>
             <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-              No {activeTab === 'movies' ? 'movies' : 'TV shows'} in your watchlist
+              No {activeTab === 'movies' ? 'movies' : activeTab === 'anime' ? 'anime' : 'TV shows'} in your watchlist
             </Typography>
           </Stack>
         ) : (
